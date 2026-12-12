@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cqoj6254qekjw"
+path="res://.godot/imported/24. Battle Theme IV (loop).ogg-0e37a4add11e6b25828e0ab5969259fa.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/24. Battle Theme IV (loop).ogg"
+dest_files=["res://.godot/imported/24. Battle Theme IV (loop).ogg-0e37a4add11e6b25828e0ab5969259fa.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

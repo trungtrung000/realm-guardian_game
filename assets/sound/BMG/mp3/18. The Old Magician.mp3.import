@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://fa3kq7qjer2q"
+path="res://.godot/imported/18. The Old Magician.mp3-b2085c482b597ae67cac1aa2b4a18cc8.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/18. The Old Magician.mp3"
+dest_files=["res://.godot/imported/18. The Old Magician.mp3-b2085c482b597ae67cac1aa2b4a18cc8.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

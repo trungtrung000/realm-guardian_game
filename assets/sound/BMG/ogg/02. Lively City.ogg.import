@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dk6lhiwwh73gm"
+path="res://.godot/imported/02. Lively City.ogg-e765a7ea9d6455476bfffb54535b01bb.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/02. Lively City.ogg"
+dest_files=["res://.godot/imported/02. Lively City.ogg-e765a7ea9d6455476bfffb54535b01bb.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

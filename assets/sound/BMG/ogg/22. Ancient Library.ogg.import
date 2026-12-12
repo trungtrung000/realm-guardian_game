@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dj8sula6tic30"
+path="res://.godot/imported/22. Ancient Library.ogg-bdee5f3f9c188b91b3bfe19c6d05732a.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/22. Ancient Library.ogg"
+dest_files=["res://.godot/imported/22. Ancient Library.ogg-bdee5f3f9c188b91b3bfe19c6d05732a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cy4cjq04lsx4i"
+path="res://.godot/imported/39_Block_03.wav-b17e8a3ade7e9cd697ce19e450c4495b.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/10_Battle_SFX/39_Block_03.wav"
+dest_files=["res://.godot/imported/39_Block_03.wav-b17e8a3ade7e9cd697ce19e450c4495b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

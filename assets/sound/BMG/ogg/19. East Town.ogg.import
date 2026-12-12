@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cihj32wulxrbo"
+path="res://.godot/imported/19. East Town.ogg-92af300ec27fb1a30edbb0e2393a4e5c.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/19. East Town.ogg"
+dest_files=["res://.godot/imported/19. East Town.ogg-92af300ec27fb1a30edbb0e2393a4e5c.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

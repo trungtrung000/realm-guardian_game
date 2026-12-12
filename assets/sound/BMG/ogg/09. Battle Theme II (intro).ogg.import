@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cfepg4t521a1k"
+path="res://.godot/imported/09. Battle Theme II (intro).ogg-e8805a23380b8237defddf2c783948f1.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/09. Battle Theme II (intro).ogg"
+dest_files=["res://.godot/imported/09. Battle Theme II (intro).ogg-e8805a23380b8237defddf2c783948f1.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

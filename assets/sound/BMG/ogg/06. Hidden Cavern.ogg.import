@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://6r5qvgq5gre0"
+path="res://.godot/imported/06. Hidden Cavern.ogg-3d73d0ae09504c2e63118f25860c1f38.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/06. Hidden Cavern.ogg"
+dest_files=["res://.godot/imported/06. Hidden Cavern.ogg-3d73d0ae09504c2e63118f25860c1f38.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://pghawkjltd58"
+path="res://.godot/imported/07. Spirits Forest (full).mp3-d6ca600c8956f4fa59e94ef53fa19496.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/07. Spirits Forest (full).mp3"
+dest_files=["res://.godot/imported/07. Spirits Forest (full).mp3-d6ca600c8956f4fa59e94ef53fa19496.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

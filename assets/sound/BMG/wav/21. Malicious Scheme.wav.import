@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cous6ocodjyvh"
+path="res://.godot/imported/21. Malicious Scheme.wav-5265f103761b7b345dd7b588560592c0.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/21. Malicious Scheme.wav"
+dest_files=["res://.godot/imported/21. Malicious Scheme.wav-5265f103761b7b345dd7b588560592c0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

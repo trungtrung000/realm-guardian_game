@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d1853ak4cbljc"
+path="res://.godot/imported/17. Unknown Island.wav-ccde6f44e89f07d29283f140489b32ab.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/17. Unknown Island.wav"
+dest_files=["res://.godot/imported/17. Unknown Island.wav-ccde6f44e89f07d29283f140489b32ab.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

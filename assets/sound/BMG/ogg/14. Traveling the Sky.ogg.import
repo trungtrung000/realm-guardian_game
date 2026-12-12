@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bcdckoaosucnt"
+path="res://.godot/imported/14. Traveling the Sky.ogg-63fab29a26cdd157e36ba979c06d1fcb.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/14. Traveling the Sky.ogg"
+dest_files=["res://.godot/imported/14. Traveling the Sky.ogg-63fab29a26cdd157e36ba979c06d1fcb.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

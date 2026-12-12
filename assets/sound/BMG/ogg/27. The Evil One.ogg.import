@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bvmutm4raixl6"
+path="res://.godot/imported/27. The Evil One.ogg-ce6fd2ae5e4b175639f7bbfdc4250545.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/27. The Evil One.ogg"
+dest_files=["res://.godot/imported/27. The Evil One.ogg-ce6fd2ae5e4b175639f7bbfdc4250545.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

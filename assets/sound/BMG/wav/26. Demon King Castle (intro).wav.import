@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bbp7cwtb811bk"
+path="res://.godot/imported/26. Demon King Castle (intro).wav-362102a8e7745c587060f05eb0780b22.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/26. Demon King Castle (intro).wav"
+dest_files=["res://.godot/imported/26. Demon King Castle (intro).wav-362102a8e7745c587060f05eb0780b22.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

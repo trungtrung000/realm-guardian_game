@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b1yqhvpgn1evf"
+path="res://.godot/imported/08_Bite_04.wav-240d44da3c260b6ab728752b830e2910.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/10_Battle_SFX/08_Bite_04.wav"
+dest_files=["res://.godot/imported/08_Bite_04.wav-240d44da3c260b6ab728752b830e2910.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

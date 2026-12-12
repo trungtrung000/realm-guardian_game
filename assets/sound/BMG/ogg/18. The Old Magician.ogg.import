@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bgsftryaxnaqi"
+path="res://.godot/imported/18. The Old Magician.ogg-5634572dae998944763e3c0c666d72bf.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/18. The Old Magician.ogg"
+dest_files=["res://.godot/imported/18. The Old Magician.ogg-5634572dae998944763e3c0c666d72bf.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

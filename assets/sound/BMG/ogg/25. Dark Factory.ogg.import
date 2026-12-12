@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bdhlwv2cduk8b"
+path="res://.godot/imported/25. Dark Factory.ogg-7cde30f900bce7895f7848c8b7839e75.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/25. Dark Factory.ogg"
+dest_files=["res://.godot/imported/25. Dark Factory.ogg-7cde30f900bce7895f7848c8b7839e75.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

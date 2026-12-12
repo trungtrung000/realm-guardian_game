@@ -1,0 +1,197 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://src/Resource/Character/class_data.gd" id="1_classdata"]
+[ext_resource type="Script" path="res://src/Resource/Character/movement_params.gd" id="2_movement"]
+[ext_resource type="Script" path="res://src/Resource/Character/heal_data.gd" id="3_heal"]
+[ext_resource type="Script" path="res://src/Resource/Character/passive_data.gd" id="4_passive"]
+[ext_resource type="Script" path="res://src/Resource/Character/input_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://src/Resource/Character/player_attack_data.gd" id="6_atk"]
+[ext_resource type="Script" path="res://src/Resource/Character/form_data.gd" id="7_form"]
+[ext_resource type="Script" path="res://src/Resource/Character/charge_scaling.gd" id="8_charge"]
+
+[sub_resource type="Resource" id="movement_1"]
+script = ExtResource("2_movement")
+max_run_speed = 8.0
+accel_frames = 2
+decel_frames = 1
+jump_height_max = 3.5
+jump_height_min = 1.5
+fall_gravity_multiplier = 1.5
+double_jump_ratio = 0.7
+dash_distance = 4.0
+dash_frames = 12
+dash_iframe_start = 2
+dash_iframe_end = 8
+dash_iframe_bonus_frames = 0
+dash_cooldown = 0.6
+air_dash_count = 1
+wall_slide_speed = 2.0
+wall_jump_impulse = Vector2(0, 0)
+wall_jump_lock_frames = 8
+coyote_frames = 6
+jump_buffer_frames = 6
+input_buffer_frames = 8
+hurt_invincibility_frames = 60
+hurt_knockback = 2.0
+
+[sub_resource type="Resource" id="heal_1"]
+script = ExtResource("3_heal")
+heal_type = 0
+channel_seconds = 1.2
+hp_restored = 25
+energy_cost = 40
+usable_in_air = false
+
+[sub_resource type="Resource" id="passive_1"]
+script = ExtResource("4_passive")
+id = &"shadow_step"
+energy_gain_on_perfect_dodge = 15
+spear_tip_max_distance = 0.0
+break_power_tip_bonus = 1.5
+
+[sub_resource type="Resource" id="profile_1"]
+script = ExtResource("5_profile")
+switchable_inputs = [3, 4]
+lost_input = -1
+pogo_type = 1
+
+[sub_resource type="Resource" id="atk_normal"]
+script = ExtResource("6_atk")
+id = &"sword_normal"
+input_slot = 0
+form_id = &""
+startup_frames = 4
+active_frames = 3
+recovery_frames = 8
+damage_multiplier = 1.0
+break_power = 5
+energy_gain_on_hit = 4
+energy_cost = 0
+allowed_on_ground = true
+allowed_in_air = false
+clears_projectiles = false
+pogo_type = 0
+move_lock = false
+move_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="atk_midair"]
+script = ExtResource("6_atk")
+id = &"sword_midair"
+input_slot = 2
+form_id = &""
+startup_frames = 4
+active_frames = 3
+recovery_frames = 6
+damage_multiplier = 0.9
+break_power = 4
+energy_gain_on_hit = 3
+energy_cost = 0
+allowed_on_ground = false
+allowed_in_air = true
+clears_projectiles = false
+pogo_type = 1
+move_lock = false
+move_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="charge_scaling_1"]
+script = ExtResource("8_charge")
+min_hold_seconds = 1.0
+max_hold_seconds = 2.0
+scaling_curve = null
+milestones = []
+
+[sub_resource type="Resource" id="atk_charge"]
+script = ExtResource("6_atk")
+id = &"sword_charge"
+input_slot = 1
+form_id = &""
+startup_frames = 10
+active_frames = 12
+recovery_frames = 16
+damage_multiplier = 3.0
+break_power = 35
+energy_gain_on_hit = 0
+energy_cost = 0
+allowed_on_ground = true
+allowed_in_air = false
+clears_projectiles = true
+pogo_type = 0
+move_lock = true
+move_speed_multiplier = 0.0
+charge_scaling = SubResource("charge_scaling_1")
+
+[sub_resource type="Resource" id="atk_skill_f1"]
+script = ExtResource("6_atk")
+id = &"sword_skill_f1"
+input_slot = 3
+form_id = &"skill_f1"
+startup_frames = 3
+active_frames = 2
+recovery_frames = 6
+damage_multiplier = 1.2
+break_power = 10
+energy_gain_on_hit = 0
+energy_cost = 0
+allowed_on_ground = true
+allowed_in_air = false
+clears_projectiles = false
+pogo_type = 0
+move_lock = false
+move_speed_multiplier = 0.0
+movement_impulse = Vector2(-3.0, 0.0)
+max_charges = 1
+recharge_seconds = 3.0
+recharge_sequential = false
+
+[sub_resource type="Resource" id="atk_skill_f2"]
+script = ExtResource("6_atk")
+id = &"sword_skill_f2"
+input_slot = 3
+form_id = &"skill_f2"
+startup_frames = 2
+active_frames = 12
+recovery_frames = 18
+damage_multiplier = 2.0
+break_power = 30
+energy_gain_on_hit = 0
+energy_cost = 0
+allowed_on_ground = true
+allowed_in_air = false
+clears_projectiles = false
+pogo_type = 0
+move_lock = true
+move_speed_multiplier = 0.0
+parry_window_frames = 12
+max_charges = 1
+recharge_seconds = 3.0
+recharge_sequential = false
+
+[sub_resource type="Resource" id="form_skill_f1"]
+script = ExtResource("7_form")
+id = &"skill_f1"
+input_slot = 3
+attacks = [SubResource("atk_skill_f1")]
+
+[sub_resource type="Resource" id="form_skill_f2"]
+script = ExtResource("7_form")
+id = &"skill_f2"
+input_slot = 3
+attacks = [SubResource("atk_skill_f2")]
+
+[resource]
+script = ExtResource("1_classdata")
+id = &"sword"
+weapon_type = 0
+max_hp_ratio = 1.0
+run_speed_ratio = 1.0
+def_ratio = 1.0
+has_dash = true
+has_double_jump = false
+has_wall_cling = true
+dash_iframe_bonus_frames = 4
+movement = SubResource("movement_1")
+heal_data = SubResource("heal_1")
+passive_data = SubResource("passive_1")
+input_profile = SubResource("profile_1")
+fixed_attacks = [SubResource("atk_normal"), SubResource("atk_midair"), SubResource("atk_charge")]
+forms = [SubResource("form_skill_f1"), SubResource("form_skill_f2")]

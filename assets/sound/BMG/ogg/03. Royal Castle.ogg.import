@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://c8bu8vxwdc13m"
+path="res://.godot/imported/03. Royal Castle.ogg-53e4293ec69b2950a6904d1a1c5afca6.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/03. Royal Castle.ogg"
+dest_files=["res://.godot/imported/03. Royal Castle.ogg-53e4293ec69b2950a6904d1a1c5afca6.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

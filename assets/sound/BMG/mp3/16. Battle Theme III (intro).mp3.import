@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bfcvrfr67tpo8"
+path="res://.godot/imported/16. Battle Theme III (intro).mp3-8145b6c96b5eb5f2776396243b9286ae.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/16. Battle Theme III (intro).mp3"
+dest_files=["res://.godot/imported/16. Battle Theme III (intro).mp3-8145b6c96b5eb5f2776396243b9286ae.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

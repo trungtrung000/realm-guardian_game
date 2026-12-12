@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://sit0h15y4xw3"
+path="res://.godot/imported/24. Battle Theme IV (full).mp3-08ba7b189ee37e9e07eb565ff43c9b84.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/24. Battle Theme IV (full).mp3"
+dest_files=["res://.godot/imported/24. Battle Theme IV (full).mp3-08ba7b189ee37e9e07eb565ff43c9b84.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

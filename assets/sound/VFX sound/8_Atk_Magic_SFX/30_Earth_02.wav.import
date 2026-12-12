@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bq7qg1kc7jxaw"
+path="res://.godot/imported/30_Earth_02.wav-0dee1368cf8bfe46c6cef0c978f2f437.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/8_Atk_Magic_SFX/30_Earth_02.wav"
+dest_files=["res://.godot/imported/30_Earth_02.wav-0dee1368cf8bfe46c6cef0c978f2f437.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

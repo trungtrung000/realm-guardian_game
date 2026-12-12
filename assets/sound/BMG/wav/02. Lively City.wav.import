@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dpfiafp43ytdy"
+path="res://.godot/imported/02. Lively City.wav-573fd1fbb21b5b7598d52c56e4fcd605.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/02. Lively City.wav"
+dest_files=["res://.godot/imported/02. Lively City.wav-573fd1fbb21b5b7598d52c56e4fcd605.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

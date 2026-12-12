@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bdlnic8iicxh5"
+path="res://.godot/imported/070_Equip_10.wav-bf55d1c6b2cabc8abd923e3da984bf9e.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/10_UI_Menu_SFX/070_Equip_10.wav"
+dest_files=["res://.godot/imported/070_Equip_10.wav-bf55d1c6b2cabc8abd923e3da984bf9e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

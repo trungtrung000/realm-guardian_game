@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://r4daa1ntlrgk"
+path="res://.godot/imported/07. Spirits Forest (intro).wav-890cd3034a01daf5fc54063694f4032e.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/07. Spirits Forest (intro).wav"
+dest_files=["res://.godot/imported/07. Spirits Forest (intro).wav-890cd3034a01daf5fc54063694f4032e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

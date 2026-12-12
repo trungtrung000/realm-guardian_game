@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://co24nni7mwmne"
+path="res://.godot/imported/10. Dwarven Mine.ogg-3e5eddb77b5e5cffe6d2a9d0a74d3134.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/10. Dwarven Mine.ogg"
+dest_files=["res://.godot/imported/10. Dwarven Mine.ogg-3e5eddb77b5e5cffe6d2a9d0a74d3134.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

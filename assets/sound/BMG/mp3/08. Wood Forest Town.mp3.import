@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://db1piwhpixydf"
+path="res://.godot/imported/08. Wood Forest Town.mp3-117686c95f3a0723c456a0bf5f5cffd7.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/08. Wood Forest Town.mp3"
+dest_files=["res://.godot/imported/08. Wood Forest Town.mp3-117686c95f3a0723c456a0bf5f5cffd7.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

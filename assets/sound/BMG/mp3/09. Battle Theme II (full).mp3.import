@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b4mkb6flaw1b0"
+path="res://.godot/imported/09. Battle Theme II (full).mp3-54f26e46a6757332d45bf6ba7defbd6d.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/09. Battle Theme II (full).mp3"
+dest_files=["res://.godot/imported/09. Battle Theme II (full).mp3-54f26e46a6757332d45bf6ba7defbd6d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

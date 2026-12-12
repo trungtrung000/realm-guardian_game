@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bjymouq6csq"
+path="res://.godot/imported/27. The Evil One.wav-a84eec07688d3c67f97de65ead50ba1b.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/27. The Evil One.wav"
+dest_files=["res://.godot/imported/27. The Evil One.wav-a84eec07688d3c67f97de65ead50ba1b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

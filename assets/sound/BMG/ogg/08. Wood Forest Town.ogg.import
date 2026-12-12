@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bddqbn4qblrht"
+path="res://.godot/imported/08. Wood Forest Town.ogg-bb93fe2a0087e185587db403e30112ea.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/08. Wood Forest Town.ogg"
+dest_files=["res://.godot/imported/08. Wood Forest Town.ogg-bb93fe2a0087e185587db403e30112ea.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

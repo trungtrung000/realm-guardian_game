@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dx6fflufswytp"
+path="res://.godot/imported/22. Ancient Library.wav-9fb73c3807fe25efd3908bdfd857876c.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/22. Ancient Library.wav"
+dest_files=["res://.godot/imported/22. Ancient Library.wav-9fb73c3807fe25efd3908bdfd857876c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

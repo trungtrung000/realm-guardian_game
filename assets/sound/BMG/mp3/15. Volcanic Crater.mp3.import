@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://uhn1b3xsngjn"
+path="res://.godot/imported/15. Volcanic Crater.mp3-76a6db371b73b39fb03f8f5c1aaf6892.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/15. Volcanic Crater.mp3"
+dest_files=["res://.godot/imported/15. Volcanic Crater.mp3-76a6db371b73b39fb03f8f5c1aaf6892.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

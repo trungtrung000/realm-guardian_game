@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dns0ti780wtd1"
+path="res://.godot/imported/11. Dangerous Cave.ogg-3bf68b18f6e9946d8e2981143bad1a78.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/11. Dangerous Cave.ogg"
+dest_files=["res://.godot/imported/11. Dangerous Cave.ogg-3bf68b18f6e9946d8e2981143bad1a78.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

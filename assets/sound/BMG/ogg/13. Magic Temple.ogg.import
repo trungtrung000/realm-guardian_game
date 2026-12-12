@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://du8s53r5remwd"
+path="res://.godot/imported/13. Magic Temple.ogg-0575c233731bb82c9ea35026c45d495d.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/13. Magic Temple.ogg"
+dest_files=["res://.godot/imported/13. Magic Temple.ogg-0575c233731bb82c9ea35026c45d495d.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dwm4wn8r4i2j1"
+path="res://.godot/imported/19. East Town.wav-d2479dff99c8cd599eacc79d9997ec88.sample"
+
+[deps]
+
+source_file="res://assets/sound/BMG/wav/19. East Town.wav"
+dest_files=["res://.godot/imported/19. East Town.wav-d2479dff99c8cd599eacc79d9997ec88.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

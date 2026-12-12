@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dwapg8if03lxk"
+path="res://.godot/imported/07. Spirits Forest (intro).ogg-0aa3f30592b89f6a2f34187681aa07e6.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/07. Spirits Forest (intro).ogg"
+dest_files=["res://.godot/imported/07. Spirits Forest (intro).ogg-0aa3f30592b89f6a2f34187681aa07e6.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

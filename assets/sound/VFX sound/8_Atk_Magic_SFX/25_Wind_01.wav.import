@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ddaefwx11gyuf"
+path="res://.godot/imported/25_Wind_01.wav-73955d27ab8f02ead2868db76e338571.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/8_Atk_Magic_SFX/25_Wind_01.wav"
+dest_files=["res://.godot/imported/25_Wind_01.wav-73955d27ab8f02ead2868db76e338571.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

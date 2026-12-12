@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c5btj52t3uxb0"
+path="res://.godot/imported/07. Spirits Forest (intro).mp3-1f891665bd330d1394d6394dbf1e33d6.mp3str"
+
+[deps]
+
+source_file="res://assets/sound/BMG/mp3/07. Spirits Forest (intro).mp3"
+dest_files=["res://.godot/imported/07. Spirits Forest (intro).mp3-1f891665bd330d1394d6394dbf1e33d6.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

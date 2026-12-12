@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dji6c3cnh81x"
+path="res://.godot/imported/033_Denied_03.wav-341adcb4fa1980df6cc8ac3e04dbc8ec.sample"
+
+[deps]
+
+source_file="res://assets/sound/VFX sound/10_UI_Menu_SFX/033_Denied_03.wav"
+dest_files=["res://.godot/imported/033_Denied_03.wav-341adcb4fa1980df6cc8ac3e04dbc8ec.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

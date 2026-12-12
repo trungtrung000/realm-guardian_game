@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dlumv54e5ojgx"
+path="res://.godot/imported/01. Battle Theme I (full).ogg-6e52c3668d3b6a90fcdd8dbee5d92b5a.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sound/BMG/ogg/01. Battle Theme I (full).ogg"
+dest_files=["res://.godot/imported/01. Battle Theme I (full).ogg-6e52c3668d3b6a90fcdd8dbee5d92b5a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
