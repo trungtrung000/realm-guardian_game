@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://taa2pqvuno2j"]
+
+[ext_resource type="Script" uid="uid://cgkv1n2nfqaxb" path="res://src/Gameplay/player/player.gd" id="1_pscript"]
+[ext_resource type="SpriteFrames" uid="uid://ch4wu2ibaiqgn" path="res://src/Gameplay/player/player_seeker_frames.tres" id="2_frames"]
+[ext_resource type="Resource" uid="uid://dd3axjvc3gdrl" path="res://src/Resource/Weapon/Sword/class_sword.tres" id="3_class"]
+[ext_resource type="Script" uid="uid://dkorqpx4jaseq" path="res://src/Gameplay/combat/hurtbox.gd" id="4_h03f0"]
+[ext_resource type="Script" uid="uid://bwy3o3tg0fm27" path="res://src/Gameplay/combat/hitbox.gd" id="5_k6h6a"]
+
+[sub_resource type="CapsuleShape2D" id="body_shape"]
+radius = 9.0
+height = 64.0
+
+[sub_resource type="RectangleShape2D" id="hurt_shape"]
+size = Vector2(30, 64)
+
+[sub_resource type="RectangleShape2D" id="hit_shape"]
+size = Vector2(42, 58)
+
+[node name="Player" type="CharacterBody2D" unique_id=1794023022]
+collision_layer = 2
+script = ExtResource("1_pscript")
+class_data = ExtResource("3_class")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=963728045]
+shape = SubResource("body_shape")
+
+[node name="Visual" type="AnimatedSprite2D" parent="." unique_id=302986614]
+offset = Vector2(0, -13)
+scale = Vector2(3, 3)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1763205739]
+collision_layer = 3
+collision_mask = 0
+script = ExtResource("4_h03f0")
+
+[node name="Shape" type="CollisionShape2D" parent="Hurtbox" unique_id=259633678]
+shape = SubResource("hurt_shape")
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=1454737670]
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("5_k6h6a")
+
+[node name="Shape" type="CollisionShape2D" parent="Hitbox" unique_id=1794231639]
+position = Vector2(20, 0)
+shape = SubResource("hit_shape")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1026502171]
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0

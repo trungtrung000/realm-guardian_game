@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxergq1yflpe1"
-path="res://.godot/imported/fly-eye2.png-ac53fd1f47841cb1aa350f46af632247.ctex"
+path="res://.godot/imported/fly-eye2.png-87ffd090455dfc2da4cb0e82b2fd3481.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/Monster/FlyEye/Sprites/fly-eye2.png"
-dest_files=["res://.godot/imported/fly-eye2.png-ac53fd1f47841cb1aa350f46af632247.ctex"]
+source_file="res://assets/sprites/Monster/boss4/Sprites/fly-eye2.png"
+dest_files=["res://.godot/imported/fly-eye2.png-87ffd090455dfc2da4cb0e82b2fd3481.ctex"]
 
 [params]
 

@@ -89,7 +89,10 @@ signal pogo_triggered()           ## Pogo thành công — reset air actions
 # Nodes (gán trong _ready)
 # ---------------------------------------------------------------------------
 @onready var _hurtbox: Hurtbox = $Hurtbox if has_node("Hurtbox") else null
-@onready var _anim: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
+@onready var _sprite: AnimatedSprite2D = $Visual if has_node("Visual") else null
+
+## Hub dùng Player với combat tắt (SD 11.2). TODO(T-17): movement nào dùng trong Hub chưa chốt.
+@export var combat_enabled: bool = true
 
 # ---------------------------------------------------------------------------
 # Ready
@@ -420,6 +423,9 @@ func _land() -> void:
 # Post move
 # ---------------------------------------------------------------------------
 func _post_move() -> void:
+	# Lật sprite theo hướng nhìn (visual, không đổi collision)
+	if _sprite != null:
+		_sprite.flip_h = facing < 0
 	# Chuyển sang FALL nếu rời đất mà không nhảy
 	if state == Enums.PlayerState.IDLE_RUN and not is_on_floor() and _coyote_frames <= 0:
 		_change_state(Enums.PlayerState.JUMP_FALL)
@@ -435,17 +441,23 @@ func _change_state(new_state: Enums.PlayerState) -> void:
 	_play_anim_for_state()
 
 func _play_anim_for_state() -> void:
-	if _anim == null:
+	if _sprite == null:
 		return
 	match state:
 		Enums.PlayerState.IDLE_RUN:
-			_anim.play("idle" if abs(velocity.x) < 1.0 else "run")
+			_sprite.play(&"idle" if absf(velocity.x) < 10.0 else &"run")
 		Enums.PlayerState.JUMP_FALL, Enums.PlayerState.DOUBLE_JUMP:
-			_anim.play("jump")
+			_sprite.play(&"jump")
 		Enums.PlayerState.DASH:
-			_anim.play("dash")
+			_sprite.play(&"run")
+		Enums.PlayerState.ATTACK:
+			_sprite.play(&"attack")
 		Enums.PlayerState.WALL:
-			_anim.play("idle")
+			_sprite.play(&"jump")
+		Enums.PlayerState.HURT:
+			_sprite.play(&"idle")
+		_:
+			_sprite.play(&"idle")
 
 # ---------------------------------------------------------------------------
 # Combat: take_damage (M0-08 sẽ bổ sung Energy; M0-09 bổ sung đòn)
@@ -601,6 +613,9 @@ func _find_hitbox() -> void:
 ## Tick đòn tấn công — gọi từ _physics_process mỗi frame
 func _tick_attack(delta: float) -> void:
 	if class_data == null:
+		return
+	# Hub: combat tắt — bỏ toàn bộ logic đòn (SD 11.2)
+	if not combat_enabled:
 		return
 	if state == Enums.PlayerState.DEAD or state == Enums.PlayerState.HURT:
 		_cancel_attack()

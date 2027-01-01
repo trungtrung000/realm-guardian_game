@@ -15,8 +15,8 @@ extends Node2D
 
 ## Vị trí spawn player (set trong editor qua Marker2D).
 @onready var _player_spawn: Marker2D = $PlayerSpawn if has_node("PlayerSpawn") else null
-@onready var _hint_label: Label = $HintLayer/HintPanel/HintLabel if has_node("HintLayer/HintPanel/HintLabel") else null
-@onready var _progress_label: Label = $HintLayer/ProgressLabel if has_node("HintLayer/ProgressLabel") else null
+@onready var _hint_label: Label = $HintLayer/HintLabel if has_node("HintLayer") else null
+@onready var _progress_label: Label = $HintLayer/ProgressLabel if has_node("HintLayer") else null
 
 var _player: Player = null
 var _steps_done: Array[StringName] = []

@@ -1,0 +1,171 @@
+[gd_scene load_steps=12 format=3 uid="uid://hub_scene_realm"]
+
+[ext_resource type="Script" path="res://src/Gameplay/hub/hub.gd" id="1_hubscript"]
+[ext_resource type="PackedScene" path="res://src/Gameplay/player/Player.tscn" id="2_player"]
+[ext_resource type="Texture2D" path="res://assets/Background/space_background_pack/Assets/Blue Version/layered/blue-back.png" id="3_bg"]
+[ext_resource type="Texture2D" path="res://assets/Training Dummy 2D Pixel Art/Training Dummy 2D Pixel Art/Sprites/IDLE.png" id="4_stall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/quest_board.png" id="5_board"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Pixel Chest Pack/Pixel Chest Pack/Golden Chest 1/Golden Chest 1 Sprites/Golden Chest 1 - frame  00.png" id="6_chest"]
+
+[sub_resource type="RectangleShape2D" id="floor_shape"]
+size = Vector2(2400, 40)
+
+[sub_resource type="RectangleShape2D" id="wall_shape"]
+size = Vector2(40, 640)
+
+[sub_resource type="RectangleShape2D" id="plat_shape"]
+size = Vector2(180, 24)
+
+[sub_resource type="RectangleShape2D" id="zone_shape"]
+size = Vector2(150, 130)
+
+[node name="Hub" type="Node2D"]
+script = ExtResource("1_hubscript")
+player_scene = ExtResource("2_player")
+blacksmith_zone = NodePath("BlacksmithZone")
+quest_board_zone = NodePath("QuestBoardZone")
+chest_zone = NodePath("ChestZone")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -100
+
+[node name="BgRect" type="TextureRect" parent="Background"]
+offset_right = 1280.0
+offset_bottom = 720.0
+texture = ExtResource("3_bg")
+stretch_mode = 5
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(1200, 480)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("floor_shape")
+
+[node name="Visual" type="ColorRect" parent="Floor"]
+offset_left = -1200.0
+offset_top = -20.0
+offset_right = 1200.0
+offset_bottom = 20.0
+color = Color(0.32, 0.28, 0.24, 1)
+
+[node name="WallLeft" type="StaticBody2D" parent="."]
+position = Vector2(20, 160)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="WallLeft"]
+shape = SubResource("wall_shape")
+
+[node name="Visual" type="ColorRect" parent="WallLeft"]
+offset_left = -20.0
+offset_top = -320.0
+offset_right = 20.0
+offset_bottom = 320.0
+color = Color(0.26, 0.26, 0.3, 1)
+
+[node name="WallRight" type="StaticBody2D" parent="."]
+position = Vector2(2380, 160)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="WallRight"]
+shape = SubResource("wall_shape")
+
+[node name="Visual" type="ColorRect" parent="WallRight"]
+offset_left = -20.0
+offset_top = -320.0
+offset_right = 20.0
+offset_bottom = 320.0
+color = Color(0.26, 0.26, 0.3, 1)
+
+[node name="Platform1" type="StaticBody2D" parent="."]
+position = Vector2(560, 340)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Platform1"]
+shape = SubResource("plat_shape")
+
+[node name="Visual" type="ColorRect" parent="Platform1"]
+offset_left = -90.0
+offset_top = -12.0
+offset_right = 90.0
+offset_bottom = 12.0
+color = Color(0.35, 0.35, 0.4, 1)
+
+[node name="Platform2" type="StaticBody2D" parent="."]
+position = Vector2(1560, 340)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Platform2"]
+shape = SubResource("plat_shape")
+
+[node name="Visual" type="ColorRect" parent="Platform2"]
+offset_left = -90.0
+offset_top = -12.0
+offset_right = 90.0
+offset_bottom = 12.0
+color = Color(0.35, 0.35, 0.4, 1)
+
+[node name="PlayerSpawn" type="Marker2D" parent="."]
+position = Vector2(120, 428)
+
+[node name="BlacksmithZone" type="Area2D" parent="."]
+position = Vector2(460, 404)
+collision_layer = 0
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape2D" parent="BlacksmithZone"]
+shape = SubResource("zone_shape")
+
+[node name="QuestBoardZone" type="Area2D" parent="."]
+position = Vector2(1200, 404)
+collision_layer = 0
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape2D" parent="QuestBoardZone"]
+shape = SubResource("zone_shape")
+
+[node name="ChestZone" type="Area2D" parent="."]
+position = Vector2(1960, 404)
+collision_layer = 0
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape2D" parent="ChestZone"]
+shape = SubResource("zone_shape")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="BlacksmithProp" type="Sprite2D" parent="Props"]
+position = Vector2(460, 422)
+scale = Vector2(1.6, 1.6)
+texture = ExtResource("4_stall")
+
+[node name="QuestBoard" type="Sprite2D" parent="Props"]
+position = Vector2(1200, 409)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("5_board")
+
+[node name="GoldenChest" type="Sprite2D" parent="Props"]
+position = Vector2(1960, 441)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("6_chest")
+
+[node name="HintLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="HintPanel" type="PanelContainer" parent="HintLayer"]
+offset_left = 240.0
+offset_top = 620.0
+offset_right = 1040.0
+offset_bottom = 700.0
+
+[node name="HintLabel" type="Label" parent="HintLayer/HintPanel"]
+layout_mode = 2
+text = "Hub — di chuyển tự do. Lên bảng quest để bắt đầu."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3

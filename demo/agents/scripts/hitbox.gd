@@ -8,7 +8,7 @@
 #* https://opensource.org/licenses/MIT.
 #* =============================================================================
 #*
-class_name Hitbox
+class_name DemoHitbox
 extends Area2D
 ## Area that deals damage.
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 	area_entered.connect(_area_entered)
 
 
-func _area_entered(hurtbox: Hurtbox) -> void:
+func _area_entered(hurtbox: DemoHurtbox) -> void:
 	if hurtbox.owner == owner:
 		return
 	hurtbox.take_damage(damage, get_knockback(), self)

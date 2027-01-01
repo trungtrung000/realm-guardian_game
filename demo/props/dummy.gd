@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
-@onready var hurtbox: Hurtbox = $Hurtbox
+@onready var hurtbox: DemoHurtbox = $Hurtbox
 @onready var root: Node2D = $Root
 
 
