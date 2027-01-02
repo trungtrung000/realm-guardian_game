@@ -2,7 +2,6 @@ import { createAssetBundle, type GameAssetBundle } from './assets';
 import { SoundEngine } from './audio';
 import {
   ARENA_WIDTH,
-  BLACKSMITH_LINES,
   BOSS_DATA,
   BOSS_ORDER,
   BUYABLE_MATERIALS,
@@ -113,6 +112,7 @@ export class RealmGuardianEngine {
   private previousMode: GameMode = 'HUB';
   private overlay: HubOverlay = 'NONE';
   private debugEnabled = false;
+  private debugGodMode = false;
   private saveData: SaveData;
 
   private worldWidth = HUB_WIDTH;
@@ -223,7 +223,13 @@ export class RealmGuardianEngine {
       attackAimDown: false,
       attackAimUp: false,
       attackImpulseTimer: 0,
+      attackExactDash: false,
       attackSecondHitDone: false,
+      attackIsSpin: false,
+      attackSpinRadius: 118,
+      attackSpinTicksTotal: 1,
+      attackSpinTicksDone: 0,
+      attackDiveThrust: false,
       chargeTime: 0,
       chargeMilestonesReached: 0,
       dashTimer: 0,
@@ -650,6 +656,11 @@ export class RealmGuardianEngine {
     this.emitHud();
   }
 
+  public toggleDebugGodMode(): void {
+    this.debugGodMode = !this.debugGodMode;
+    this.emitHud();
+  }
+
   public debugUnlockAllBosses(): void {
     this.saveData = {
       ...this.saveData,
@@ -888,7 +899,12 @@ export class RealmGuardianEngine {
     const station = this.getNearbyStation();
     if (!station) return;
     if (station.comingSoon) {
-      this.showNotice(`${station.label}: Sắp mở ở bản cập nhật sau.`);
+      const stLabel = getStationText(station, getLang()).label;
+      this.showNotice(
+        getLang() === 'en'
+          ? `${stLabel}: Coming in a future update.`
+          : `${stLabel}: Sắp mở ở bản cập nhật sau.`
+      );
       return;
     }
     if (station.id === 'CHEST') this.openOverlay('CHEST');
@@ -900,7 +916,11 @@ export class RealmGuardianEngine {
       this.dummy.state = 'IDLE';
       this.dummy.stateTimer = 0.6;
       this.sound.playConfirm();
-      this.showNotice(this.dummy.attackEnabled ? 'Dummy tấn công: BẬT (parry được)' : 'Dummy tấn công: TẮT');
+      this.showNotice(
+        getLang() === 'en'
+          ? (this.dummy.attackEnabled ? 'Dummy attacks: ON (parryable)' : 'Dummy attacks: OFF')
+          : (this.dummy.attackEnabled ? 'Dummy tấn công: BẬT (parry được)' : 'Dummy tấn công: TẮT')
+      );
       this.emitHud();
     }
   }
@@ -1043,11 +1063,21 @@ export class RealmGuardianEngine {
 
     // Charge hold update (Sword & Spear only; Crossbow has no Charge!)
     if (p.state === 'CHARGE_HOLD') {
-      p.chargeTime += dt;
-      const milestones = [1.0, 2.0, 3.0];
-      p.chargeMilestonesReached = milestones.filter((m) => p.chargeTime >= m).length;
-      if (!this.input.attackHeld) {
-        this.releaseChargeAttack();
+      const spearForm = this.saveData.loadouts.SPEAR.formChoices.CHARGE ?? 'charge_f1';
+      if (weapon === 'SPEAR' && spearForm === 'charge_f2' && !p.grounded) {
+        // Charge F2 is ground-only: cancel cleanly if airborne
+        p.chargeTime = 0;
+        p.chargeMilestonesReached = 0;
+        p.state = 'JUMP_FALL';
+      } else {
+        p.chargeTime += dt;
+        const milestones = weapon === 'SPEAR'
+          ? (spearForm === 'charge_f2' ? [1.0, 2.0, 3.0] : [1.0])
+          : [1.0, 2.0, 3.0];
+        p.chargeMilestonesReached = milestones.filter((m) => p.chargeTime >= m).length;
+        if (!this.input.attackHeld) {
+          this.releaseChargeAttack();
+        }
       }
     }
 
@@ -1110,18 +1140,25 @@ export class RealmGuardianEngine {
       }
     } else if (p.state !== 'HEAL') {
       const moveDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
-      p.aimDown = this.input.down && !p.grounded;
+      p.aimDown = weapon === 'CROSSBOW' ? this.input.down && !this.input.up : this.input.down && !p.grounded;
       p.aimUp = this.input.up && !this.input.down;
 
       if (p.wallJumpLockTimer <= 0 && p.hurtTimer <= 0.14) {
-        if (p.attackImpulseTimer > 0) {
-          // Preserve skill/ultimate dash impulse with smoother drag so lunges cover full distance
-          p.vx *= Math.pow(0.935, dt * 60);
+        if (p.attackDiveThrust) {
+          // Exact 45-degree diagonal dive-thrust until hitting a target or the ground
+          p.vx = p.facing * 520;
+          p.vy = 520;
+          if (Math.random() < 0.7) p.afterimages.push({ x: p.x, y: p.y, facing: p.facing, alpha: 0.7 });
+        } else if (p.attackImpulseTimer > 0) {
+          if (!p.attackExactDash) {
+            // Preserve skill/ultimate dash impulse with smoother drag so lunges cover full distance
+            p.vx *= Math.pow(0.935, dt * 60);
+          }
           if (p.state === 'SKILL' || p.state === 'ULTIMATE') {
             if (Math.random() < 0.78) p.afterimages.push({ x: p.x, y: p.y, facing: p.facing, alpha: 0.88 });
           }
         } else {
-          const speedMul = p.state === 'CHARGE_HOLD' ? 0.35 : p.state === 'ATTACK' ? 0.55 : (p.state === 'SKILL' && p.attackFormId === 'skill_f2') ? 0.15 : 1;
+          const speedMul = p.state === 'CHARGE_HOLD' ? 0.35 : p.state === 'ATTACK' ? 0.55 : (p.state === 'SKILL' && p.attackFormId === 'skill_f2') ? (p.attackIsSpin ? 0.85 : 0.15) : 1;
           p.vx = moveDir * MOVEMENT.maxRunSpeed * u * cls.runSpeedRatio * speedMul;
           if (moveDir !== 0 && p.state !== 'ATTACK' && p.state !== 'SKILL' && p.state !== 'ULTIMATE') {
             p.facing = moveDir > 0 ? 1 : -1;
@@ -1152,6 +1189,24 @@ export class RealmGuardianEngine {
           this.sound.playJump(true);
           this.spawnRing(p.x + p.onWallDir * 14, p.y - 32, '#5ce1e6', 14);
         } else if (p.coyoteTimer > 0) {
+          // Cancel Spear Charge F2 charge/spin immediately on jump
+          if (
+            weapon === 'SPEAR' &&
+            ((p.state === 'CHARGE_HOLD' && (this.saveData.loadouts.SPEAR.formChoices.CHARGE ?? 'charge_f1') === 'charge_f2') ||
+              (p.state === 'ATTACK' && p.attackSlot === 'CHARGE' && p.attackFormId === 'charge_f2' && p.attackIsSpin))
+          ) {
+            p.chargeTime = 0;
+            p.chargeMilestonesReached = 0;
+            p.attackIsSpin = false;
+            p.attackSpinTicksTotal = 1;
+            p.attackSpinTicksDone = 0;
+            p.attackSlot = null;
+            p.attackFormId = '';
+            p.stateTimer = 0;
+            p.attackImpulseTimer = 0;
+            p.attackClearsProjectiles = false;
+            this.slashes = this.slashes.filter((s) => !(s.followPlayer && s.kind === 'SPIN' && s.weaponType === 'SPEAR'));
+          }
           // Full jump velocity sized for jump_height_max = 3.5u = 112px
           p.vy = -Math.sqrt(2 * BASE_GRAVITY * (MOVEMENT.jumpHeightMax * u + 10));
           p.grounded = false;
@@ -1170,13 +1225,15 @@ export class RealmGuardianEngine {
         }
       }
 
-      const grav = p.vy > 0 ? BASE_GRAVITY * MOVEMENT.fallGravityMultiplier : BASE_GRAVITY;
-      p.vy += grav * dt;
+      if (!p.attackDiveThrust) {
+        const grav = p.vy > 0 ? BASE_GRAVITY * MOVEMENT.fallGravityMultiplier : BASE_GRAVITY;
+        p.vy += grav * dt;
 
-      // Wall slide cap
-      if (p.onWallDir !== 0 && !p.grounded && p.vy > MOVEMENT.wallSlideSpeed * u) {
-        p.vy = MOVEMENT.wallSlideSpeed * u;
-        p.state = 'WALL';
+        // Wall slide cap
+        if (p.onWallDir !== 0 && !p.grounded && p.vy > MOVEMENT.wallSlideSpeed * u) {
+          p.vy = MOVEMENT.wallSlideSpeed * u;
+          p.state = 'WALL';
+        }
       }
     }
 
@@ -1275,29 +1332,66 @@ export class RealmGuardianEngine {
         this.sound.playSlash(2);
       }
 
-      // Proactive Sword F2 Parry interception across the wider 96x92 shield zone
-      if (p.parryWindowTimer > 0 && p.state === 'SKILL' && this.saveData.activeWeapon === 'SWORD' && p.attackFormId === 'skill_f2') {
-        this.checkActiveParryIntercept();
-      }
-
-      if (elapsed >= p.attackActiveStart && elapsed <= p.attackActiveEnd) {
-        // Only run melee hitbox on offensive states (not during Sword Parry stance)
-        if (!(p.state === 'SKILL' && p.attackFormId === 'skill_f2' && this.saveData.activeWeapon === 'SWORD')) {
-          this.checkMeleeHits();
-        }
-        if (p.attackClearsProjectiles) {
-          this.clearBlockableProjectiles();
-        }
-      }
-      if (p.stateTimer <= 0) {
+      // Stop Spear 45-degree dive-thrust cleanly on landing
+      if (p.attackDiveThrust && (p.grounded || p.y >= GROUND_Y)) {
+        p.attackDiveThrust = false;
         p.attackAimDown = false;
         p.attackAimUp = false;
-        p.attackSecondHitDone = false;
+        p.attackExactDash = false;
         p.attackImpulseTimer = 0;
         p.vx = 0;
-        p.state = p.grounded ? 'IDLE_RUN' : 'JUMP_FALL';
+        p.stateTimer = 0;
+        p.state = 'IDLE_RUN';
+        this.slashes = this.slashes.filter((s) => !s.persistentDive);
+        this.spawnBurst(p.x + p.facing * 22, p.y - 6, '#e5a93c', 6, 130, 2.5);
+        this.sound.playLand();
+      } else {
+        // Multi-tick spin slash hit resets (Charge F2: 3 spins, Ultimate: 4 spins)
+        if (p.attackIsSpin && p.attackSpinTicksTotal > 1) {
+          const tickInterval = p.attackDuration / p.attackSpinTicksTotal;
+          const nextTick = Math.min(p.attackSpinTicksTotal - 1, Math.floor(elapsed / Math.max(0.05, tickInterval)));
+          if (nextTick > p.attackSpinTicksDone) {
+            p.attackSpinTicksDone = nextTick;
+            p.attackHitIds.clear();
+            this.sound.playSlash((nextTick % 3) as 0 | 1 | 2);
+          }
+        }
+
+        // Proactive Sword F2 Parry interception across the wider 96x92 shield zone
+        if (p.parryWindowTimer > 0 && p.state === 'SKILL' && this.saveData.activeWeapon === 'SWORD' && p.attackFormId === 'skill_f2') {
+          this.checkActiveParryIntercept();
+        }
+
+        if (elapsed >= p.attackActiveStart && elapsed <= p.attackActiveEnd) {
+          // Only run melee hitbox on offensive states (not during Sword Parry stance or Crossbow Kickup)
+          const isCrossbowKickup = p.state === 'SKILL' && p.attackFormId === 'skill_f1' && this.saveData.activeWeapon === 'CROSSBOW';
+          const isSwordParry = p.state === 'SKILL' && p.attackFormId === 'skill_f2' && this.saveData.activeWeapon === 'SWORD';
+          if (!isSwordParry && !isCrossbowKickup) {
+            this.checkMeleeHits();
+          }
+          if (p.attackClearsProjectiles) {
+            this.clearBlockableProjectiles(p.attackIsSpin ? p.attackSpinRadius : 120);
+          }
+        }
+        if (p.stateTimer <= 0) {
+          p.attackAimDown = false;
+          p.attackAimUp = false;
+          p.attackSecondHitDone = false;
+          p.attackIsSpin = false;
+          p.attackDiveThrust = false;
+          p.attackExactDash = false;
+          p.attackImpulseTimer = 0;
+          p.attackClearsProjectiles = false;
+          p.vx = 0;
+          p.state = p.grounded ? 'IDLE_RUN' : 'JUMP_FALL';
+        }
       }
     } else if (p.dashTimer <= 0 && p.state !== 'CHARGE_HOLD' && p.state !== 'HEAL') {
+      // Defensive reset so pogo/dive state can never leak into non-attack states
+      p.attackDiveThrust = false;
+      p.attackAimDown = false;
+      p.attackAimUp = false;
+      p.attackIsSpin = false;
       if (p.hurtTimer > 0) p.state = 'HURT';
       else if (p.onWallDir !== 0 && !p.grounded) p.state = 'WALL';
       else if (!p.grounded) p.state = 'JUMP_FALL';
@@ -1324,25 +1418,36 @@ export class RealmGuardianEngine {
     p.attackAimDown = isPogo;
     p.attackAimUp = isUpSlash;
     p.attackSecondHitDone = false;
-    p.attackDuration = isPogo || isUpSlash ? 0.22 : step === 2 ? 0.28 : 0.22;
+    p.attackIsSpin = false;
+    p.attackSpinTicksTotal = 1;
+    p.attackSpinTicksDone = 0;
+    p.attackExactDash = false;
+    p.attackDiveThrust = false;
+    const isSpearDive = weapon === 'SPEAR' && isPogo;
+    p.attackDuration = isSpearDive ? 1.5 : isPogo || isUpSlash ? 0.22 : step === 2 ? 0.28 : 0.22;
     p.stateTimer = p.attackDuration;
     // Sync Sword hit window cleanly with Attack1 frames 3-5
-    p.attackActiveStart = weapon === 'SWORD' && !isPogo && !isUpSlash ? 0.06 : 0.03;
-    p.attackActiveEnd = p.attackDuration - 0.03;
+    p.attackActiveStart = isSpearDive ? 0 : weapon === 'SWORD' && !isPogo && !isUpSlash ? 0.06 : 0.03;
+    p.attackActiveEnd = isSpearDive ? p.attackDuration : p.attackDuration - 0.03;
     p.attackHitIds.clear();
-    p.attackRange = weapon === 'SPEAR' ? 122 : 96;
+    p.attackRange = weapon === 'SPEAR' ? 128 : 96;
     p.attackDmgMult = step === 2 ? 1.35 : 1.0;
     p.attackBreakPower = weapon === 'SPEAR' ? 18 : 14;
     p.attackEnergyGain = 10;
     p.attackClearsProjectiles = false;
     p.attackPogoType = CLASS_DATA[weapon].pogoType;
     p.comboResetTimer = 0.72;
-    if (!isPogo && !isUpSlash) {
+    if (isSpearDive) {
+      // Exact 45-degree diagonal dive-thrust in facing direction
+      p.attackDiveThrust = true;
+      p.vx = p.facing * 520;
+      p.vy = 520;
+    } else if (!isPogo && !isUpSlash) {
       p.vx += p.facing * (step === 2 ? 160 : 80);
     }
 
     // Bug 1 fix: Seeker_Void Attack1 already has a single built-in slash arc for Sword normal swings!
-    // Spawn dedicated directional arcs for downward Pogo, upward W+J slash, or Spear attacks.
+    // Spear uses dedicated THRUST lance VFX for normal, upward, and 45° diagonal dive-thrust pogo attacks.
     if (isPogo) {
       if (weapon === 'SWORD') {
         this.slashes.push({
@@ -1358,43 +1463,67 @@ export class RealmGuardianEngine {
           kind: 'POGO_ARC',
         });
       } else {
+        this.slashes = this.slashes.filter((s) => !s.persistentDive);
         this.slashes.push({
-          x: p.x + p.facing * 20,
-          y: p.y - 6,
+          x: p.x,
+          y: p.y,
           facing: p.facing,
           comboStep: 0,
           life: p.attackDuration,
           maxLife: p.attackDuration,
           heavy: false,
           weaponType: weapon,
-          angle: 0.78,
-          scale: 0.92,
+          angle: Math.PI / 4,
+          scale: 1.08,
           followPlayer: true,
+          kind: 'THRUST',
+          persistentDive: true,
         });
       }
     } else if (isUpSlash) {
+      if (weapon === 'SPEAR') {
+        this.slashes.push({
+          x: p.x,
+          y: p.y,
+          facing: p.facing,
+          comboStep: 0,
+          life: p.attackDuration,
+          maxLife: p.attackDuration,
+          heavy: false,
+          weaponType: 'SPEAR',
+          angle: -Math.PI / 2,
+          scale: 1.15,
+          followPlayer: true,
+          kind: 'THRUST',
+        });
+      } else {
+        this.slashes.push({
+          x: p.x,
+          y: p.y,
+          facing: p.facing,
+          comboStep: 0,
+          life: p.attackDuration,
+          maxLife: p.attackDuration,
+          heavy: false,
+          weaponType: weapon,
+          followPlayer: true,
+          kind: 'UP_ARC',
+        });
+      }
+    } else if (weapon === 'SPEAR') {
       this.slashes.push({
         x: p.x,
         y: p.y,
-        facing: p.facing,
-        comboStep: 0,
-        life: p.attackDuration,
-        maxLife: p.attackDuration,
-        heavy: false,
-        weaponType: weapon,
-        followPlayer: true,
-        kind: 'UP_ARC',
-      });
-    } else if (weapon !== 'SWORD') {
-      this.slashes.push({
-        x: p.x + p.facing * 30,
-        y: p.y - 38,
         facing: p.facing,
         comboStep: step,
         life: p.attackDuration,
         maxLife: p.attackDuration,
         heavy: step === 2,
-        weaponType: weapon,
+        weaponType: 'SPEAR',
+        angle: 0,
+        scale: step === 2 ? 1.22 : 1.0,
+        followPlayer: true,
+        kind: 'THRUST',
       });
     }
     this.sound.playSlash(step);
@@ -1408,13 +1537,19 @@ export class RealmGuardianEngine {
     p.chargeTime = 0;
     p.chargeMilestonesReached = 0;
 
-    // Exact min_hold_seconds per Class Design DRAFT §6.1e
+    // Charge hold thresholds: Sword = 1.0s, Spear F1 = 1.0s, Spear F2 = 1.0s/2.0s/3.0s -> 1/2/3 spins
     const spearForm = this.saveData.loadouts.SPEAR.formChoices.CHARGE ?? 'charge_f1';
-    const minHold = weapon === 'SWORD' ? 1.0 : weapon === 'SPEAR' && spearForm === 'charge_f1' ? 2.0 : 1.0;
+    const minHold = 1.0;
 
     if (weapon === 'CROSSBOW' || held < minHold) {
       p.state = p.grounded ? 'IDLE_RUN' : 'JUMP_FALL';
       this.onAttackPress();
+      return;
+    }
+
+    if (weapon === 'SPEAR' && spearForm === 'charge_f2' && !p.grounded) {
+      // Charge F2 can only be used on the ground
+      p.state = 'JUMP_FALL';
       return;
     }
 
@@ -1456,59 +1591,73 @@ export class RealmGuardianEngine {
     } else {
       // SPEAR charge F1 / F2
       p.state = 'ATTACK';
-      p.attackDuration = 0.34;
-      p.stateTimer = 0.34;
+      p.attackSlot = 'CHARGE';
+      p.attackFormId = spearForm;
+      p.attackAimDown = false;
+      p.attackAimUp = false;
+      p.attackExactDash = false;
+      p.attackDiveThrust = false;
       p.attackHitIds.clear();
       if (spearForm === 'charge_f2') {
-        const rings = held >= 3.0 ? 3 : held >= 2.0 ? 2 : 1;
-        this.sound.playVoidWave();
+        // 1s -> 1 spin, 2s -> 2 spins, 3s -> 3 spins (ground only; jump cancels)
+        const spins = held >= 3.0 ? 3 : held >= 2.0 ? 2 : 1;
+        const dur = spins * 0.22;
+        p.attackDuration = dur;
+        p.stateTimer = dur;
+        p.attackActiveStart = 0.02;
+        p.attackActiveEnd = dur - 0.02;
+        p.attackIsSpin = true;
+        p.attackSpinRadius = 118;
+        p.attackSpinTicksTotal = spins;
+        p.attackSpinTicksDone = 0;
+        p.attackDmgMult = 1.25;
+        p.attackBreakPower = 20;
+        p.attackEnergyGain = 6;
+        p.attackClearsProjectiles = false;
+        this.sound.playSlash(2);
         this.slashes.push({
-          x: p.x + p.facing * 32,
-          y: p.y - 38,
+          x: p.x,
+          y: p.y,
           facing: p.facing,
           comboStep: 2,
-          life: 0.28,
-          maxLife: 0.28,
+          life: dur,
+          maxLife: dur,
           heavy: true,
           weaponType: 'SPEAR',
+          followPlayer: true,
+          scale: 1.05,
+          kind: 'SPIN',
+          spinTurns: spins,
         });
-        for (let i = 0; i < rings; i += 1) {
-          this.projectiles.push({
-            id: this.uid('spiral'),
-            owner: 'PLAYER',
-            kind: 'SPEAR_SPIRAL',
-            x: p.x + p.facing * (34 + i * 28),
-            y: p.y - 36,
-            vx: p.facing * 520,
-            vy: 0,
-            radius: 30,
-            damage: Math.round(stats.baseAtk * 1.35 * (1 + stats.bonusAtkPct)),
-            breakPower: 22,
-            life: 0.75,
-            maxLife: 0.75,
-            color: '#e5a93c',
-            pierce: true,
-            hitIds: new Set<string>(),
-          });
-        }
+        this.spawnRing(p.x, p.y - 36, '#e5a93c', 42);
       } else {
-        // F1 piercing lunge (min 2.0s hold)
+        // F1 piercing lunge (min 1.0s hold)
+        p.attackDuration = 0.34;
+        p.stateTimer = 0.34;
+        p.attackIsSpin = false;
+        p.attackSpinTicksTotal = 1;
+        p.attackSpinTicksDone = 0;
+        p.attackClearsProjectiles = false;
         p.vx = p.facing * 800;
         p.attackImpulseTimer = 0.28;
-        p.attackRange = 148;
+        p.attackRange = 152;
         p.attackDmgMult = 2.2;
         p.attackBreakPower = 42;
         p.attackActiveStart = 0.02;
         p.attackActiveEnd = 0.28;
         this.slashes.push({
-          x: p.x + p.facing * 38,
-          y: p.y - 36,
+          x: p.x,
+          y: p.y,
           facing: p.facing,
           comboStep: 2,
           life: 0.3,
           maxLife: 0.3,
           heavy: true,
           weaponType: 'SPEAR',
+          angle: 0,
+          scale: 1.38,
+          followPlayer: true,
+          kind: 'THRUST',
         });
         this.spawnBurst(p.x + p.facing * 24, p.y - 36, '#e5a93c', 10, 220, 3);
         this.sound.playSlash(2);
@@ -1532,25 +1681,29 @@ export class RealmGuardianEngine {
     this.sound.playSlash(1);
 
     const shootUp = this.input.up && !this.input.down;
+    const shootDown = this.input.down && !this.input.up;
+    const aimAngle = shootUp ? -Math.PI / 2 : shootDown ? Math.PI / 2 : p.facing === 1 ? 0 : Math.PI;
     p.attackAimUp = shootUp;
-    p.attackAimDown = false;
+    p.attackAimDown = shootDown;
+    const angleStep = 0.14;
     for (let i = 0; i < count; i += 1) {
-      const spread = formId === 'normal_f1' ? (i - (count - 1) / 2) * 14 : 0;
+      const a = formId === 'normal_f1' ? aimAngle + (i - (count - 1) / 2) * angleStep : aimAngle;
+      const spd = formId === 'normal_f2' ? (shootUp || shootDown ? 600 : 540) : 760;
       this.projectiles.push({
         id: this.uid('arrow'),
         owner: 'PLAYER',
         kind: 'ARROW',
-        x: shootUp ? p.x + spread * 0.4 : p.x + p.facing * (24 + i * 8),
-        y: shootUp ? p.y - 54 - i * 6 : p.y - 36 + spread * 0.4,
-        vx: shootUp ? spread * 2.2 : p.facing * (formId === 'normal_f2' ? 540 : 760),
-        vy: shootUp ? -(formId === 'normal_f2' ? 600 : 760) : spread * 1.6,
+        x: p.x + Math.cos(aimAngle) * 20 + Math.cos(a) * 10,
+        y: p.y - 36 + Math.sin(aimAngle) * 18 + Math.sin(a) * 10,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
         radius: 10,
         damage: Math.round(stats.baseAtk * (formId === 'normal_f2' ? 1.85 : 0.95) * (1 + stats.bonusAtkPct)),
         breakPower: formId === 'normal_f2' ? 18 : 6,
         life: 1.5,
         maxLife: 1.5,
         color: formId === 'normal_f2' ? '#e5a93c' : '#7ce868',
-        pierce: formId === 'normal_f2',
+        pierce: true,
         hitIds: new Set<string>(),
       });
     }
@@ -1569,6 +1722,13 @@ export class RealmGuardianEngine {
     p.attackAimDown = false;
     p.attackAimUp = false;
     p.attackSecondHitDone = false;
+    p.attackIsSpin = false;
+    p.attackSpinTicksTotal = 1;
+    p.attackSpinTicksDone = 0;
+    p.attackExactDash = false;
+    p.attackDiveThrust = false;
+    p.attackClearsProjectiles = false;
+    this.slashes = this.slashes.filter((s) => !s.persistentDive);
     p.attackHitIds.clear();
 
     if (weapon === 'SWORD') {
@@ -1614,50 +1774,92 @@ export class RealmGuardianEngine {
       }
     } else if (weapon === 'SPEAR') {
       if (formId === 'skill_f1') {
-        p.vx = p.facing * 820;
-        p.attackImpulseTimer = 0.26;
-        p.attackDuration = 0.28;
-        p.stateTimer = 0.28;
-        p.attackActiveStart = 0.02;
-        p.attackActiveEnd = 0.25;
+        // F1 Đâm Lướt: travel distance matches Dash identically (MOVEMENT.dashDistance over MOVEMENT.dashFrames)
+        const dashDur = MOVEMENT.dashFrames / 60;
+        const dashSpeed = (MOVEMENT.dashDistance * MOVEMENT.unitToPx) / dashDur;
+        p.vx = p.facing * dashSpeed;
+        p.vy = 0;
+        p.attackExactDash = true;
+        p.attackImpulseTimer = dashDur;
+        p.attackDuration = dashDur + 0.04;
+        p.stateTimer = p.attackDuration;
+        p.attackActiveStart = 0.01;
+        p.attackActiveEnd = dashDur + 0.02;
         p.attackRange = 136;
         p.attackDmgMult = 1.75;
         p.attackBreakPower = 30;
-        this.slashes.push({ x: p.x + p.facing * 36, y: p.y - 36, facing: p.facing, comboStep: 1, life: 0.26, maxLife: 0.26, heavy: true, weaponType: 'SPEAR' });
+        p.afterimages.push({ x: p.x, y: p.y, facing: p.facing, alpha: 0.9 });
+        this.slashes.push({
+          x: p.x,
+          y: p.y,
+          facing: p.facing,
+          comboStep: 1,
+          life: p.attackDuration,
+          maxLife: p.attackDuration,
+          heavy: true,
+          weaponType: 'SPEAR',
+          angle: 0,
+          scale: 1.32,
+          followPlayer: true,
+          kind: 'THRUST',
+        });
         this.sound.playDash();
       } else {
+        // F2 Nhảy Xoay: jump upward and perform 1 spin-slash clearing projectiles (max 2 stacks)
+        p.vy = -510;
+        p.grounded = false;
         p.attackDuration = 0.3;
         p.stateTimer = 0.3;
         p.attackActiveStart = 0.02;
-        p.attackActiveEnd = 0.25;
-        p.attackRange = 118;
+        p.attackActiveEnd = 0.28;
+        p.attackIsSpin = true;
+        p.attackSpinRadius = 118;
+        p.attackSpinTicksTotal = 1;
+        p.attackSpinTicksDone = 0;
         p.attackDmgMult = 1.45;
         p.attackBreakPower = 22;
         p.attackClearsProjectiles = true;
-        this.slashes.push({ x: p.x + p.facing * 26, y: p.y - 36, facing: p.facing, comboStep: 2, life: 0.28, maxLife: 0.28, heavy: true, weaponType: 'SPEAR' });
-        this.spawnRing(p.x, p.y - 36, '#e5a93c', 44);
+        this.slashes.push({
+          x: p.x,
+          y: p.y,
+          facing: p.facing,
+          comboStep: 2,
+          life: 0.3,
+          maxLife: 0.3,
+          heavy: true,
+          weaponType: 'SPEAR',
+          followPlayer: true,
+          scale: 1.05,
+          kind: 'SPIN',
+          spinTurns: 1,
+        });
+        this.spawnRing(p.x, p.y - 36, '#e5a93c', 42);
+        this.sound.playJump(true);
         this.sound.playSlash(2);
       }
     } else {
       // CROSSBOW
       if (formId === 'skill_f1') {
-        // KICKUP bounce + reset air dash & double jump
+        // KICKUP bounce + reset air dash & double jump (no damage)
         p.vy = -560;
         p.grounded = false;
         p.jumpsLeft = 2;
         p.airDashLeft = 1;
         p.attackDuration = 0.22;
         p.stateTimer = 0.22;
-        p.attackActiveStart = 0.02;
-        p.attackActiveEnd = 0.18;
-        p.attackRange = 76;
-        p.attackDmgMult = 1.25;
+        p.attackActiveStart = 99;
+        p.attackActiveEnd = 99;
+        p.attackRange = 0;
+        p.attackDmgMult = 0;
+        p.attackBreakPower = 0;
         p.attackPogoType = 'KICKUP';
         this.spawnBurst(p.x + p.facing * 18, p.y - 18, '#7ce868', 8, 160, 3);
         this.spawnRing(p.x, p.y - 10, '#7ce868', 24);
         this.sound.playJump(true);
       } else {
-        // Lùi Bắn Nhanh
+        // Lùi Bắn Nhanh: hop back, fire 3-bolt spread & restore ceil(arrowMaxAmmo / 2) bolts
+        const restored = Math.ceil(p.arrowMaxAmmo / 2);
+        p.arrowAmmo = Math.min(p.arrowMaxAmmo, p.arrowAmmo + restored);
         p.vx = -p.facing * 460;
         p.attackImpulseTimer = 0.2;
         p.vy = -240;
@@ -1688,12 +1890,22 @@ export class RealmGuardianEngine {
 
   private tryUseUltimate(): void {
     const p = this.player;
-    if (p.energy < 100 || p.state === 'HURT') return;
-    p.energy = 0;
     const weapon = this.saveData.activeWeapon;
+    const ultCost = weapon === 'SPEAR' ? 60 : 100;
+    if (p.energy < ultCost || p.state === 'HURT') return;
+    p.energy = Math.max(0, p.energy - ultCost);
     const stats = computeLoadoutStats(this.saveData, weapon);
     p.state = 'ULTIMATE';
     p.attackSlot = 'ULTIMATE';
+    p.attackIsSpin = false;
+    p.attackSpinTicksTotal = 1;
+    p.attackSpinTicksDone = 0;
+    p.attackExactDash = false;
+    p.attackDiveThrust = false;
+    p.attackAimDown = false;
+    p.attackAimUp = false;
+    p.attackClearsProjectiles = false;
+    this.slashes = this.slashes.filter((s) => !s.persistentDive);
     p.attackHitIds.clear();
     this.sound.playVoidWave();
     this.shake(0.28, 9);
@@ -1760,69 +1972,69 @@ export class RealmGuardianEngine {
         });
       }
     } else if (weapon === 'SPEAR') {
-      // Thiên Thương Phá Thiên: 12f invincibility (0.2s per doc §6.2), lunge + 2 spiral waves
-      p.attackDuration = 0.38;
-      p.stateTimer = 0.38;
-      p.invulnTimer = Math.max(p.invulnTimer, 12 / 60);
-      p.vx = p.facing * 640;
-      p.attackImpulseTimer = 0.28;
-      p.attackActiveStart = 0.02;
-      p.attackActiveEnd = 0.3;
-      p.attackRange = 152;
-      p.attackDmgMult = 3.0;
-      p.attackBreakPower = 65;
+      // Xoay Vòng Phá Đạn: 2 continuous spins + full i-frames + slice projectiles (60 Energy)
+      p.attackDuration = 0.44;
+      p.stateTimer = 0.44;
+      p.invulnTimer = Math.max(p.invulnTimer, 0.48);
+      p.attackImpulseTimer = 0;
+      p.attackActiveStart = 0.01;
+      p.attackActiveEnd = 0.43;
+      p.attackIsSpin = true;
+      p.attackSpinRadius = 136;
+      p.attackSpinTicksTotal = 2;
+      p.attackSpinTicksDone = 0;
+      p.attackDmgMult = 1.8;
+      p.attackBreakPower = 28;
+      p.attackEnergyGain = 0;
       p.attackClearsProjectiles = true;
-      this.slashes.push({ x: p.x + p.facing * 42, y: p.y - 38, facing: p.facing, comboStep: 2, life: 0.34, maxLife: 0.34, heavy: true, weaponType: 'SPEAR' });
-      this.spawnRing(p.x, p.y - 36, '#e5a93c', 50);
-      for (let i = 0; i < 2; i += 1) {
-        this.projectiles.push({
-          id: this.uid('sult'),
-          owner: 'PLAYER',
-          kind: 'SPEAR_SPIRAL',
-          x: p.x + p.facing * (34 + i * 36),
-          y: p.y - 36,
-          vx: p.facing * 660,
-          vy: 0,
-          radius: 36,
-          damage: Math.round(stats.baseAtk * 1.1 * (1 + stats.bonusAtkPct)),
-          breakPower: 24,
-          life: 0.9,
-          maxLife: 0.9,
-          color: '#e5a93c',
-          pierce: true,
-          hitIds: new Set<string>(),
-        });
-      }
+      this.slashes.push({
+        x: p.x,
+        y: p.y,
+        facing: p.facing,
+        comboStep: 2,
+        life: 0.44,
+        maxLife: 0.44,
+        heavy: true,
+        weaponType: 'SPEAR',
+        followPlayer: true,
+        scale: 1.22,
+        kind: 'SPIN',
+        spinTurns: 2,
+      });
+      this.spawnRing(p.x, p.y - 36, '#e5a93c', 52);
+      this.sound.playSlash(2);
     } else {
-      // CROSSBOW: Mưa Tên Vết Nứt — hop back, refill arrowAmmo, fire 7-arrow piercing fan
-      p.attackDuration = 0.3;
-      p.stateTimer = 0.3;
+      // CROSSBOW: Đại Tiễn Phá Không — fire 1 giant piercing arrow along aim direction that destroys enemy projectiles
+      const shootUp = this.input.up && !this.input.down;
+      const shootDown = this.input.down && !this.input.up;
+      const aimAngle = shootUp ? -Math.PI / 2 : shootDown ? Math.PI / 2 : p.facing === 1 ? 0 : Math.PI;
+      p.attackAimUp = shootUp;
+      p.attackAimDown = shootDown;
+      p.attackDuration = 0.28;
+      p.stateTimer = 0.28;
       p.invulnTimer = Math.max(p.invulnTimer, 0.25);
-      p.vx = -p.facing * 360;
-      p.vy = -210;
+      p.vx = -Math.cos(aimAngle) * 260;
+      p.vy = shootDown ? -280 : shootUp ? 0 : -180;
       p.arrowAmmo = p.arrowMaxAmmo;
       p.arrowRechargeTimer = 0;
-      this.spawnRing(p.x, p.y - 36, '#7ce868', 40);
-      const fanAngles = [-210, -140, -70, 0, 70, 140, 210];
-      for (const vy of fanAngles) {
-        this.projectiles.push({
-          id: this.uid('xult'),
-          owner: 'PLAYER',
-          kind: 'ARROW',
-          x: p.x + p.facing * 24,
-          y: p.y - 36,
-          vx: p.facing * 800,
-          vy,
-          radius: 12,
-          damage: Math.round(stats.baseAtk * 1.15 * (1 + stats.bonusAtkPct)),
-          breakPower: 12,
-          life: 1.4,
-          maxLife: 1.4,
-          color: '#7ce868',
-          pierce: true,
-          hitIds: new Set<string>(),
-        });
-      }
+      this.spawnRing(p.x + Math.cos(aimAngle) * 20, p.y - 36 + Math.sin(aimAngle) * 18, '#7ce868', 46);
+      this.projectiles.push({
+        id: this.uid('xult'),
+        owner: 'PLAYER',
+        kind: 'GIANT_ARROW',
+        x: p.x + Math.cos(aimAngle) * 28,
+        y: p.y - 36 + Math.sin(aimAngle) * 24,
+        vx: Math.cos(aimAngle) * 820,
+        vy: Math.sin(aimAngle) * 820,
+        radius: 34,
+        damage: Math.round(stats.baseAtk * 4.0 * (1 + stats.bonusAtkPct)),
+        breakPower: 50,
+        life: 1.8,
+        maxLife: 1.8,
+        color: '#7ce868',
+        pierce: true,
+        hitIds: new Set<string>(),
+      });
     }
   }
 
@@ -1844,15 +2056,15 @@ export class RealmGuardianEngine {
     const cls = CLASS_DATA[this.saveData.activeWeapon];
     if (p.state === 'HEAL' || p.state === 'HURT' || p.state === 'DEAD') return;
     if (p.hp >= p.maxHp) {
-      this.spawnFloatingText(p.x, p.y - 82, 'HP đầy', '#94a3b8', 0.85);
+      this.spawnFloatingText(p.x, p.y - 82, t(getLang()).hpFullFloat, '#94a3b8', 0.85);
       return;
     }
     if (p.energy < cls.healData.energyCost) {
-      this.spawnFloatingText(p.x, p.y - 82, `Cần ${cls.healData.energyCost}E`, '#f2cc60', 0.9);
+      this.spawnFloatingText(p.x, p.y - 82, t(getLang()).needEnergyFloat(cls.healData.energyCost), '#f2cc60', 0.9);
       return;
     }
     if (!p.grounded && !cls.healData.usableInAir) {
-      this.spawnFloatingText(p.x, p.y - 82, 'Cần đứng đất', '#94a3b8', 0.85);
+      this.spawnFloatingText(p.x, p.y - 82, t(getLang()).needGroundFloat, '#94a3b8', 0.85);
       return;
     }
     p.state = 'HEAL';
@@ -1866,11 +2078,11 @@ export class RealmGuardianEngine {
     this.emitHud();
   }
 
-  private clearBlockableProjectiles(): void {
+  private clearBlockableProjectiles(radius = 120): void {
     for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
       const pr = this.projectiles[i];
       if (pr.owner === 'BOSS' && !pr.isUnblockable && pr.kind !== 'SHOCKWAVE' && pr.kind !== 'ROCK_FALL') {
-        if (Math.hypot(pr.x - this.player.x, pr.y - (this.player.y - 32)) <= 120) {
+        if (Math.hypot(pr.x - this.player.x, pr.y - (this.player.y - 36)) <= radius) {
           this.spawnBurst(pr.x, pr.y, '#5ce1e6', 5, 100, 2.5);
           this.projectiles.splice(i, 1);
         }
@@ -1883,12 +2095,47 @@ export class RealmGuardianEngine {
     const weapon = this.saveData.activeWeapon;
     const stats = computeLoadoutStats(this.saveData, weapon);
     const isStraightPogo = p.attackAimDown && p.attackPogoType === 'STRAIGHT';
+    const isDiveThrust = p.attackDiveThrust;
+    const isSpin = p.attackIsSpin;
     const isUpSlash = p.attackAimUp;
     const upReach = weapon === 'SPEAR' ? 156 : 134;
-    const hx1 = isUpSlash ? p.x - 46 : isStraightPogo ? p.x - 44 : p.facing === 1 ? p.x - 10 : p.x - p.attackRange;
-    const hx2 = isUpSlash ? p.x + 46 : isStraightPogo ? p.x + 44 : p.facing === 1 ? p.x + p.attackRange : p.x + 10;
-    const hy1 = isUpSlash ? p.y - upReach : p.attackAimDown ? p.y - 10 : p.y - 84;
-    const hy2 = isUpSlash ? p.y - 34 : p.attackAimDown ? p.y + 68 : p.y + 10;
+    const spinR = p.attackSpinRadius;
+    const hx1 = isSpin
+      ? p.x - spinR
+      : isUpSlash
+      ? p.x - 46
+      : isStraightPogo
+      ? p.x - 44
+      : isDiveThrust
+      ? p.facing === 1 ? p.x + 2 : p.x - 86
+      : p.facing === 1 ? p.x - 10 : p.x - p.attackRange;
+    const hx2 = isSpin
+      ? p.x + spinR
+      : isUpSlash
+      ? p.x + 46
+      : isStraightPogo
+      ? p.x + 44
+      : isDiveThrust
+      ? p.facing === 1 ? p.x + 86 : p.x - 2
+      : p.facing === 1 ? p.x + p.attackRange : p.x + 10;
+    const hy1 = isSpin
+      ? p.y - 36 - 68
+      : isUpSlash
+      ? p.y - upReach
+      : isDiveThrust
+      ? p.y - 26
+      : p.attackAimDown
+      ? p.y - 10
+      : p.y - 84;
+    const hy2 = isSpin
+      ? p.y - 36 + 58
+      : isUpSlash
+      ? p.y - 34
+      : isDiveThrust
+      ? p.y + 62
+      : p.attackAimDown
+      ? p.y + 68
+      : p.y + 10;
 
     // Training dummy
     if (this.dummy && !p.attackHitIds.has('dummy')) {
@@ -1945,10 +2192,39 @@ export class RealmGuardianEngine {
   private tryApplyPogo(): void {
     const p = this.player;
     if (!p.grounded && p.attackAimDown && p.pogoBounceCooldown <= 0 && p.attackPogoType !== 'NONE') {
-      p.pogoBounceCooldown = 0.25;
+      p.pogoBounceCooldown = 0.22;
       p.vy = -590;
       if (p.attackPogoType === 'DIAGONAL') {
-        p.vx = -p.facing * 240;
+        p.vx = -p.facing * 200;
+      }
+      if (p.attackDiveThrust) {
+        // Spawn a crisp impact thrust flash & ring at the spear tip so fast pogo hits always read clearly
+        const impactX = p.x;
+        const impactY = p.y;
+        this.slashes = this.slashes.filter((s) => !s.persistentDive);
+        this.slashes.push({
+          x: impactX,
+          y: impactY,
+          facing: p.facing,
+          comboStep: 0,
+          life: 0.16,
+          maxLife: 0.16,
+          heavy: true,
+          weaponType: 'SPEAR',
+          angle: Math.PI / 4,
+          scale: 1.12,
+          followPlayer: false,
+          kind: 'THRUST',
+        });
+        this.spawnBurst(impactX + p.facing * 44, impactY + 18, '#fff5cc', 7, 170, 2.8);
+        // End diagonal dive cleanly on hit so player can immediately chain another 45° pogo
+        p.attackDiveThrust = false;
+        p.attackAimDown = false;
+        p.attackAimUp = false;
+        p.attackExactDash = false;
+        p.attackImpulseTimer = 0;
+        p.stateTimer = 0;
+        p.state = 'JUMP_FALL';
       }
       p.airDashLeft = 1;
       p.jumpsLeft = 1;
@@ -1968,7 +2244,7 @@ export class RealmGuardianEngine {
       return;
     }
 
-    if (p.invulnTimer > 0) return;
+    if (this.debugGodMode || p.invulnTimer > 0) return;
 
     const stats = computeLoadoutStats(this.saveData, weapon);
     const dmg = Math.max(1, Math.round(tierPct(tier) * p.maxHp * (1 - stats.defReduction)));
@@ -1983,6 +2259,14 @@ export class RealmGuardianEngine {
     p.hurtTimer = 0.25;
     p.vx = knockDir * MOVEMENT.hurtKnockback * 110;
     p.vy = -190;
+    p.attackDiveThrust = false;
+    p.attackAimDown = false;
+    p.attackAimUp = false;
+    p.attackIsSpin = false;
+    p.attackExactDash = false;
+    p.attackClearsProjectiles = false;
+    p.attackImpulseTimer = 0;
+    this.slashes = this.slashes.filter((s) => !s.persistentDive && !(s.followPlayer && (s.kind === 'THRUST' || s.kind === 'SPIN') && s.weaponType === 'SPEAR'));
     p.state = 'HURT';
     this.hitFlashOverlay = 0.8;
     this.sound.playHurt();
@@ -2737,6 +3021,7 @@ export class RealmGuardianEngine {
   private updateProjectiles(dt: number): void {
     for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
       const pr = this.projectiles[i];
+      if (!pr) continue;
       pr.life -= dt;
       if (pr.life <= 0) {
         this.projectiles.splice(i, 1);
@@ -2774,6 +3059,7 @@ export class RealmGuardianEngine {
             if (!pr.pierce) { this.projectiles.splice(i, 1); continue; }
           }
         }
+        let destroyed = false;
         for (let mIdx = this.minions.length - 1; mIdx >= 0; mIdx -= 1) {
           const m = this.minions[mIdx];
           if (!pr.hitIds.has(m.id) && Math.hypot(pr.x - m.x, pr.y - m.y) < pr.radius + m.radius) {
@@ -2781,14 +3067,20 @@ export class RealmGuardianEngine {
             m.hp -= pr.damage;
             m.hitFlash = 0.1;
             if (m.hp <= 0) this.minions.splice(mIdx, 1);
-            if (!pr.pierce) { this.projectiles.splice(i, 1); break; }
+            if (!pr.pierce) {
+              this.projectiles.splice(i, 1);
+              destroyed = true;
+              break;
+            }
           }
         }
+        if (destroyed) continue;
         if (this.boss && this.boss.state !== 'DEAD' && !this.boss.invuln && !pr.hitIds.has('boss')) {
           const b = this.boss;
           if (Math.abs(pr.x - b.x) < pr.radius + b.w / 2 && pr.y > b.y - b.h - pr.radius && pr.y < b.y + pr.radius) {
             pr.hitIds.add('boss');
             this.damageBoss(pr.damage, pr.breakPower ?? 14, false);
+            if (this.projectiles.length === 0) return;
             if (!pr.pierce) { this.projectiles.splice(i, 1); continue; }
           }
         }
@@ -2796,7 +3088,24 @@ export class RealmGuardianEngine {
         const py = pr.kind === 'SHOCKWAVE' ? pr.y - 20 : pr.y;
         if (Math.abs(pr.x - this.player.x) < pr.radius + 14 && Math.abs(py - (this.player.y - 32)) < pr.radius + 26) {
           this.damagePlayer(pr.damageTier ?? 'MEDIUM', Math.sign(pr.vx) || 1, pr.color === '#4da8ff', Boolean(pr.isUnblockable));
+          if (this.projectiles.length === 0) return;
           if (pr.kind !== 'SHOCKWAVE') this.projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    // Giant Arrow (Crossbow Ultimate) destroys enemy projectiles on contact
+    const giantArrows = this.projectiles.filter((p) => p.owner === 'PLAYER' && p.kind === 'GIANT_ARROW');
+    if (giantArrows.length > 0) {
+      for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
+        const other = this.projectiles[i];
+        if (other.owner !== 'BOSS' || other.kind === 'SHOCKWAVE' || other.kind === 'ROCK_FALL') continue;
+        const hit = giantArrows.some(
+          (ga) => Math.hypot(other.x - ga.x, other.y - ga.y) <= ga.radius + other.radius + 10
+        );
+        if (hit) {
+          this.spawnBurst(other.x, other.y, '#7ce868', 6, 130, 2.8);
+          this.projectiles.splice(i, 1);
         }
       }
     }
@@ -2881,9 +3190,34 @@ export class RealmGuardianEngine {
     });
   }
 
+  private setBlacksmithPreset(key: keyof typeof BLACKSMITH_LINES_I18N): void {
+    this.blacksmithLineKey = key;
+    this.blacksmithUpgradedItem = null;
+    this.blacksmithLine = BLACKSMITH_LINES_I18N[key][getLang()];
+  }
+
+  public toggleLanguage(): void {
+    const next = toggleLang();
+    this.sound.playConfirm();
+    if (this.blacksmithUpgradedItem) {
+      this.blacksmithLine = getBlacksmithUpgradedLine(
+        getEquipmentName(this.blacksmithUpgradedItem.id, next),
+        this.blacksmithUpgradedItem.level,
+        next
+      );
+    } else {
+      this.blacksmithLine = BLACKSMITH_LINES_I18N[this.blacksmithLineKey][next];
+    }
+    this.notice = null;
+    this.emitHud();
+  }
+
   private emitHud(): void {
+    const lang = getLang();
+    const ui = t(lang);
     const near = this.getNearbyStation();
     const cls = CLASS_DATA[this.saveData.activeWeapon];
+    const clsText = getClassText(this.saveData.activeWeapon, lang);
     const weapon = this.saveData.activeWeapon;
     const skillFormId = this.saveData.loadouts[weapon].formChoices.SKILL ?? 'skill_f1';
     const skillOpt = cls.forms.SKILL?.find((f) => f.id === skillFormId);
@@ -2904,7 +3238,7 @@ export class RealmGuardianEngine {
       playerEnergy: Math.floor(this.player.energy),
       playerMaxEnergy: this.player.maxEnergy,
       activeWeapon: weapon,
-      skillName: skillOpt ? cleanLabel(skillOpt.label) : 'Kỹ năng',
+      skillName: skillOpt ? cleanLabel(getFormText(weapon, skillOpt, lang).label) : ui.skillFallback,
       skillCharges: this.player.skillCharges,
       skillMaxCharges: this.player.skillMaxCharges,
       skillRechargePct:
@@ -2913,7 +3247,8 @@ export class RealmGuardianEngine {
           : Math.round((this.player.skillRechargeTimer / Math.max(0.1, this.player.skillRechargeDuration)) * 100),
       skillCooldownRemaining: skillCdRem,
       skillCooldownDuration: this.player.skillRechargeDuration,
-      ultName: ultOpt ? cleanLabel(ultOpt.label) : cls.ultName,
+      ultName: ultOpt ? cleanLabel(getFormText(weapon, ultOpt, lang).label) : clsText.ultName,
+      ultEnergyCost: weapon === 'SPEAR' ? 60 : 100,
       arrowAmmo: this.player.arrowAmmo,
       arrowMaxAmmo: this.player.arrowMaxAmmo,
       arrowRechargePct:
@@ -2925,7 +3260,7 @@ export class RealmGuardianEngine {
         Math.round(
           (this.player.chargeTime /
             (weapon === 'SPEAR'
-              ? (this.saveData.loadouts.SPEAR.formChoices.CHARGE === 'charge_f2' ? 3.0 : 2.0)
+              ? (this.saveData.loadouts.SPEAR.formChoices.CHARGE === 'charge_f2' ? 3.0 : 1.0)
               : 1.0)) *
             100
         )
@@ -2947,15 +3282,24 @@ export class RealmGuardianEngine {
       dummyAttackEnabled: Boolean(this.dummy?.attackEnabled),
       dummyState: this.dummy?.state ?? 'IDLE',
       dummyCombo: this.dummy?.comboHits ?? 0,
-      nearbyPrompt: near ? { stationId: near.id, text: near.prompt ?? near.label, comingSoon: near.comingSoon } : null,
+      nearbyPrompt: near
+        ? {
+            stationId: near.id,
+            text: getStationText(near, lang).prompt ?? getStationText(near, lang).label,
+            comingSoon: near.comingSoon,
+          }
+        : null,
       activeBossId: this.boss?.id ?? null,
-      activeBossName: this.boss ? BOSS_DATA[this.boss.id].displayName : '',
+      activeBossName: this.boss ? getBossText(this.boss.id, lang).displayName : '',
       questTimeRemaining: this.questTimeRemaining,
       blacksmithLine: this.blacksmithLine,
       saveData: this.saveData,
-      result: this.result,
+      result: this.result
+        ? { ...this.result, bossName: getBossText(this.result.bossId, lang).displayName }
+        : null,
       debug: {
         enabled: this.debugEnabled,
+        godMode: this.debugGodMode,
         playerState: this.player.state,
         playerFrame: `${this.player.comboStep + 1}`,
         bossHp: this.boss ? Math.ceil(this.boss.hp) : 0,
@@ -2967,6 +3311,7 @@ export class RealmGuardianEngine {
         minionCount: this.minions.length,
       },
       muted: this.sound.isMuted(),
+      lang,
       notice: this.notice,
     });
   }

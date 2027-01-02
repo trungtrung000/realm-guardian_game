@@ -273,7 +273,13 @@ export interface Player {
   attackAimDown: boolean;
   attackAimUp: boolean;
   attackImpulseTimer: number;
+  attackExactDash: boolean;
   attackSecondHitDone: boolean;
+  attackIsSpin: boolean;
+  attackSpinRadius: number;
+  attackSpinTicksTotal: number;
+  attackSpinTicksDone: number;
+  attackDiveThrust: boolean;
   chargeTime: number;
   chargeMilestonesReached: number;
   dashTimer: number;
@@ -367,7 +373,7 @@ export interface Boss {
 export interface Projectile {
   id: string;
   owner: 'PLAYER' | 'BOSS';
-  kind: 'VOID_WAVE' | 'SPEAR_SPIRAL' | 'ARROW' | 'BOSS_ORB' | 'ROCK_FALL' | 'SHOCKWAVE' | 'PLASMA_BOLT';
+  kind: 'VOID_WAVE' | 'SPEAR_SPIRAL' | 'ARROW' | 'GIANT_ARROW' | 'BOSS_ORB' | 'ROCK_FALL' | 'SHOCKWAVE' | 'PLASMA_BOLT';
   x: number;
   y: number;
   vx: number;
@@ -400,7 +406,9 @@ export interface SlashEffect {
   angle?: number;
   scale?: number;
   followPlayer?: boolean;
-  kind?: 'SHEET' | 'POGO_ARC' | 'UP_ARC';
+  kind?: 'SHEET' | 'POGO_ARC' | 'UP_ARC' | 'THRUST' | 'SPIN';
+  spinTurns?: number;
+  persistentDive?: boolean;
 }
 
 export interface Particle {
@@ -442,6 +450,7 @@ export interface ResultSummary {
 
 export interface DebugSnapshot {
   enabled: boolean;
+  godMode: boolean;
   playerState: string;
   playerFrame: string;
   bossHp: number;
@@ -469,6 +478,7 @@ export interface HudSnapshot {
   skillCooldownRemaining: number;
   skillCooldownDuration: number;
   ultName: string;
+  ultEnergyCost: number;
   arrowAmmo: number;
   arrowMaxAmmo: number;
   arrowRechargePct: number;

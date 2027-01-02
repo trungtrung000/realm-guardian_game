@@ -922,7 +922,19 @@ function drawPlayer(
       ctx.drawImage(assets.player.jumpFall.img, frame * 30, 0, 30, 30, -15 * scale, -26 * scale, 30 * scale, 30 * scale);
     }
   } else if (p.state === 'ATTACK' || p.state === 'SKILL' || p.state === 'ULTIMATE') {
-    if (assets.player.attack.ready) {
+    if (weaponType === 'SPEAR' || weaponType === 'CROSSBOW') {
+      // Spear & Crossbow use pure body pose + weapon layer (no baked blue sword slash from Attack1 sheet!)
+      if ((!p.grounded || p.attackDiveThrust) && assets.player.jumpFall.ready) {
+        const frame = p.vy < 0 ? 6 : 18;
+        ctx.drawImage(assets.player.jumpFall.img, frame * 30, 0, 30, 30, -15 * scale, -26 * scale, 30 * scale, 30 * scale);
+      } else if ((p.attackImpulseTimer > 0 || Math.abs(p.vx) > 60) && assets.player.run.ready) {
+        const frame = Math.floor(p.animTime * 18) % 10;
+        ctx.drawImage(assets.player.run.img, frame * 30, 0, 30, 30, -15 * scale, -26 * scale, 30 * scale, 30 * scale);
+      } else if (assets.player.idle.ready) {
+        const frame = Math.floor(time * 10) % 24;
+        ctx.drawImage(assets.player.idle.img, frame * 30, 0, 30, 30, -15 * scale, -26 * scale, 30 * scale, 30 * scale);
+      }
+    } else if (assets.player.attack.ready) {
       const progress = Math.max(0, Math.min(0.999, 1 - p.stateTimer / Math.max(0.05, p.attackDuration)));
       const frame = Math.floor(progress * 8);
       ctx.drawImage(
@@ -1021,27 +1033,50 @@ function drawWeaponLayer(
       ctx.fillRect(-3, -7, 4, 14);
     }
   } else if (weaponType === 'SPEAR') {
-    const thrust = attacking ? 26 : 0;
-    const spearAngle = isUpAttack
-      ? -Math.PI / 2
-      : attacking
-      ? (p.attackAimDown ? 0.85 : 0)
-      : p.aimUp
-      ? -1.25
-      : -0.35;
-    ctx.rotate(spearAngle);
-    ctx.fillStyle = '#6b4f3a';
-    ctx.fillRect(-18 + thrust, -2, 68, 4);
-    ctx.fillStyle = '#e5a93c';
-    ctx.beginPath();
-    ctx.moveTo(50 + thrust, -6);
-    ctx.lineTo(68 + thrust, 0);
-    ctx.lineTo(50 + thrust, 6);
-    ctx.closePath();
-    ctx.fill();
+    if (p.attackIsSpin) {
+      // Rapidly spin the spear horizontally around the player center
+      const elapsed = Math.max(0, p.attackDuration - p.stateTimer);
+      const totalTurns = p.attackSpinTicksTotal > 1 ? p.attackSpinTicksTotal : 1;
+      const spinAngle = (elapsed / Math.max(0.08, p.attackDuration)) * Math.PI * 2 * totalTurns;
+      ctx.translate(-8, -4);
+      ctx.rotate(spinAngle);
+      ctx.shadowColor = '#e5a93c';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#6b4f3a';
+      ctx.fillRect(-38, -2, 86, 4);
+      ctx.fillStyle = '#f5c451';
+      ctx.beginPath();
+      ctx.moveTo(48, -6);
+      ctx.lineTo(72, 0);
+      ctx.lineTo(48, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    } else {
+      const thrust = attacking ? 30 : 0;
+      const spearAngle = isUpAttack
+        ? -Math.PI / 2
+        : p.attackDiveThrust || (attacking && p.attackAimDown)
+        ? Math.PI / 4
+        : attacking
+        ? 0
+        : p.aimUp
+        ? -1.25
+        : -0.35;
+      ctx.rotate(spearAngle);
+      ctx.fillStyle = '#6b4f3a';
+      ctx.fillRect(-18 + thrust, -2, 70, 4);
+      ctx.fillStyle = '#e5a93c';
+      ctx.beginPath();
+      ctx.moveTo(52 + thrust, -6);
+      ctx.lineTo(72 + thrust, 0);
+      ctx.lineTo(52 + thrust, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
   } else {
-    // Nỏ (compact crossbow with green bolt charge glint)
-    ctx.rotate(p.aimDown ? 0.55 : p.aimUp ? -Math.PI / 2 : 0);
+    // Nỏ (compact crossbow with green bolt charge glint, aims straight up/down/forward)
+    ctx.rotate(p.aimDown ? Math.PI / 2 : p.aimUp ? -Math.PI / 2 : 0);
     ctx.fillStyle = '#5b3d28';
     ctx.fillRect(0, -4, 22, 6);
     ctx.fillStyle = '#7ce868';
@@ -1243,10 +1278,57 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: Projectile, assets: Ga
     ctx.translate(Math.floor(p.x), Math.floor(p.y));
     ctx.scale(-dir, 1);
     ctx.drawImage(assets.fx.charge.img, frame * 64, row * 64, 64, 64, -size * 0.5, -size * 0.5, size, size);
+  } else if (p.kind === 'GIANT_ARROW') {
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    ctx.shadowColor = '#7ce868';
+    ctx.shadowBlur = 18;
+    // Outer energy wake
+    ctx.fillStyle = 'rgba(124, 232, 104, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(-66, -14);
+    ctx.lineTo(54, 0);
+    ctx.lineTo(-66, 14);
+    ctx.lineTo(-48, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Fletching wings
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.moveTo(-48, -18);
+    ctx.lineTo(-22, -4);
+    ctx.lineTo(-22, 4);
+    ctx.lineTo(-48, 18);
+    ctx.lineTo(-38, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Thick glowing shaft
+    ctx.fillStyle = '#7ce868';
+    ctx.fillRect(-42, -7, 74, 14);
+    // Bright white energy core
+    ctx.fillStyle = '#f0fff4';
+    ctx.fillRect(-34, -3, 62, 6);
+    // Giant diamond arrowhead
+    ctx.fillStyle = '#7ce868';
+    ctx.beginPath();
+    ctx.moveTo(22, -20);
+    ctx.lineTo(62, 0);
+    ctx.lineTo(22, 20);
+    ctx.lineTo(30, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(28, -9);
+    ctx.lineTo(54, 0);
+    ctx.lineTo(28, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
   } else if (p.kind === 'ARROW') {
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.atan2(p.vy, p.vx));
-    ctx.fillStyle = p.pierce ? '#e5a93c' : '#7ce868';
+    ctx.fillStyle = p.color;
     ctx.fillRect(-16, -2, 30, 4);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -1305,6 +1387,86 @@ function drawSlashEffect(
   const drawX = s.followPlayer ? player.x : s.x;
   const drawY = s.followPlayer ? player.y : s.y;
   const t = Math.max(0, Math.min(0.999, 1 - s.life / s.maxLife));
+
+  if (s.kind === 'SPIN') {
+    if (s.followPlayer && !player.attackIsSpin) return;
+    const sheet = assets.fx.spinSlash;
+    if (!sheet.ready) return;
+    // SlashFX SimpleCombo3 sheet.png: 4 frames (512x128), ellipse centered near (79, 57) in each 128x128 frame
+    const turns = Math.max(1, s.spinTurns ?? 1);
+    const turnPhase = (t * turns) % 1;
+    const frame = Math.min(3, Math.floor(turnPhase * 4));
+    const scale = s.scale ?? 1;
+    const sizeX = 278 * scale;
+    const sizeY = 236 * scale;
+    const anchorX = (79 / 128) * sizeX;
+    const anchorY = (57 / 128) * sizeY;
+
+    ctx.save();
+    ctx.translate(Math.floor(drawX), Math.floor(drawY - 36));
+    // Primary spinning ring
+    ctx.save();
+    ctx.scale(s.facing * (Math.floor(t * turns * 2) % 2 === 0 ? 1 : -1), 1);
+    ctx.drawImage(sheet.img, frame * 128, 0, 128, 128, -anchorX, -anchorY, sizeX, sizeY);
+    ctx.restore();
+    // Secondary offset echo frame so the spin reads continuously all 360° around the player
+    const echoFrame = (frame + 1) % 4;
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.scale(-s.facing * (Math.floor(t * turns * 2) % 2 === 0 ? 1 : -1), -0.92);
+    ctx.drawImage(sheet.img, echoFrame * 128, 0, 128, 128, -anchorX * 0.96, -anchorY * 0.96, sizeX * 0.96, sizeY * 0.96);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  if (s.kind === 'THRUST') {
+    // Persistent dive-thrust VFX stops immediately when dive ends (never floats on ground)
+    if (s.persistentDive && (!player.attackDiveThrust || player.state !== 'ATTACK')) {
+      return;
+    }
+    const scale = s.scale ?? 1;
+    const angle = s.angle ?? 0;
+    const pulse = Math.sin((1 - s.life / Math.max(0.01, s.maxLife)) * Math.PI * 16) * 6;
+    const thrustExt = s.persistentDive
+      ? 104 * scale + pulse
+      : 48 + Math.sin(Math.min(1, t * 1.35) * Math.PI) * 78 * scale;
+    const alpha = s.persistentDive ? 0.96 : Math.max(0, 1 - t * t * 0.95);
+    const halfW = s.persistentDive ? 9.5 : (s.heavy ? 11 : 7) * (1 - t * 0.45);
+    ctx.save();
+    ctx.translate(Math.floor(drawX), Math.floor(drawY - 36));
+    ctx.scale(s.facing, 1);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    // Outer golden lance streak
+    ctx.fillStyle = '#e5a93c';
+    ctx.beginPath();
+    ctx.moveTo(4, -halfW);
+    ctx.lineTo(thrustExt + 22, 0);
+    ctx.lineTo(4, halfW);
+    ctx.lineTo(20, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Bright white-gold piercing core
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath();
+    ctx.moveTo(16, -halfW * 0.46);
+    ctx.lineTo(thrustExt + 32, 0);
+    ctx.lineTo(16, halfW * 0.46);
+    ctx.closePath();
+    ctx.fill();
+    // Speed lines around shaft
+    ctx.strokeStyle = 'rgba(255, 240, 190, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, -halfW - 5);
+    ctx.lineTo(thrustExt * 0.72, -halfW * 0.4);
+    ctx.moveTo(12, halfW + 5);
+    ctx.lineTo(thrustExt * 0.72, halfW * 0.4);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
 
   if (s.kind === 'POGO_ARC' || s.kind === 'UP_ARC') {
     const sheet = assets.fx.slash1;
@@ -1390,9 +1552,30 @@ function drawDebugBoxes(ctx: CanvasRenderingContext2D, state: RenderContextState
   // Active attack hitbox (supports downward Pogo!)
   if (p.state === 'ATTACK' || p.state === 'SKILL' || p.state === 'ULTIMATE') {
     const isParry = p.state === 'SKILL' && state.activeWeapon === 'SWORD' && p.attackFormId === 'skill_f2';
-    if (isParry) {
+    const isNoDamageCrossbow = state.activeWeapon === 'CROSSBOW' && (p.state === 'ATTACK' || p.state === 'ULTIMATE' || p.state === 'SKILL');
+    if (isNoDamageCrossbow) {
+      // Crossbow attacks use projectiles; Skill F1 Kickup deals no melee damage
+    } else if (isParry) {
       ctx.strokeStyle = '#7dd3fc';
       ctx.strokeRect(p.facing === 1 ? p.x + 2 : p.x - 98, p.y - 84, 96, 92);
+    } else if (p.attackIsSpin) {
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.fillRect(p.x - p.attackSpinRadius, p.y - 36 - 68, p.attackSpinRadius * 2, 126);
+      ctx.strokeRect(p.x - p.attackSpinRadius, p.y - 36 - 68, p.attackSpinRadius * 2, 126);
+    } else if (p.attackDiveThrust || (state.activeWeapon === 'SPEAR' && p.attackAimDown)) {
+      const x1 = p.facing === 1 ? p.x + 2 : p.x - 86;
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.24)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(x1, p.y - 26, 84, 88);
+      ctx.strokeRect(x1, p.y - 26, 84, 88);
+      // 45° diagonal lance guide inside the pogo hitbox
+      ctx.beginPath();
+      ctx.moveTo(p.x + p.facing * 8, p.y - 22);
+      ctx.lineTo(p.x + p.facing * 82, p.y + 52);
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
     } else if (p.attackAimUp) {
       ctx.strokeStyle = '#f59e0b';
       const upReach = state.activeWeapon === 'SPEAR' ? 156 : 134;

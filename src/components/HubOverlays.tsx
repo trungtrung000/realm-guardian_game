@@ -11,6 +11,21 @@ import {
   MATERIAL_MAP,
   MATERIALS,
 } from '../game/data';
+import {
+  getBonusLabel,
+  getBossText,
+  getClassText,
+  getEquipmentName,
+  getFormText,
+  getMaterialText,
+  getMoveName,
+  getRarityGlyph,
+  getRarityLabel,
+  getRealmLabel,
+  getSlotLabel,
+  getTelegraphLabel,
+  t,
+} from '../game/i18n';
 import type {
   BossId,
   EquipmentData,
@@ -20,7 +35,7 @@ import type {
   MaterialRarity,
   WeaponType,
 } from '../game/types';
-import { PixelButton, spriteBgStyle, UI_SPRITES, UiSprite, type SpriteRect } from './UiAssets';
+import { ItemIcon, PixelButton, spriteBgStyle, UI_SPRITES, UiSprite, type SpriteRect } from './UiAssets';
 
 export interface HubOverlayHandlers {
   onClose: () => void;
@@ -38,33 +53,13 @@ export interface HubOverlayHandlers {
   onReturnToTitle: () => void;
   onResumePause: () => void;
   onToggleDebug: () => void;
+  onToggleLanguage: () => void;
 }
-
-const RARITY_GLYPH: Record<MaterialRarity, string> = {
-  COMMON: 'T',
-  UNCOMMON: 'Đ',
-  RARE: 'H',
-};
-
-const RARITY_LABEL: Record<MaterialRarity, string> = {
-  COMMON: 'Thường',
-  UNCOMMON: 'Đặc trưng',
-  RARE: 'Hiếm',
-};
 
 const RARITY_COLOR: Record<MaterialRarity, string> = {
   COMMON: 'text-[#e6edf3]',
   UNCOMMON: 'text-[#5ce1e6]',
   RARE: 'text-[#e5a93c]',
-};
-
-const SLOT_LABELS: Record<EquipmentSlot, string> = {
-  WEAPON: 'Vũ khí',
-  HEAD: 'Artifact I',
-  BODY: 'Artifact II',
-  LEGS: 'Artifact III',
-  HANDS: 'Artifact IV',
-  CHARM: 'Charm',
 };
 
 const SLOT_SPRITES: Record<EquipmentSlot, SpriteRect> = {
@@ -78,17 +73,10 @@ const SLOT_SPRITES: Record<EquipmentSlot, SpriteRect> = {
 
 const DISPLAY_SLOTS: EquipmentSlot[] = ['WEAPON', 'HEAD', 'BODY', 'LEGS', 'HANDS', 'CHARM'];
 
-const TELEGRAPH_META: Record<'YELLOW' | 'RED' | 'BLUE', { label: string; cls: string }> = {
-  YELLOW: { label: 'Vàng · Đòn thường', cls: 'border-[#f2cc60]/60 text-[#f2cc60]' },
-  RED: { label: 'Đỏ · Không đỡ được', cls: 'border-[#f85149]/60 text-[#ff7b72]' },
-  BLUE: { label: 'Xanh · Phản đòn được', cls: 'border-[#5ce1e6]/60 text-[#5ce1e6]' },
-};
-
-const REALM_LABEL: Record<string, string> = {
-  ELEMENT: 'Nguyên Tố',
-  CHAOS: 'Hỗn Loạn',
-  CYBER: 'Cyber',
-  VOID: 'Hư Vô',
+const TELEGRAPH_CLS: Record<'YELLOW' | 'RED' | 'BLUE', string> = {
+  YELLOW: 'border-[#f2cc60]/60 text-[#f2cc60]',
+  RED: 'border-[#f85149]/60 text-[#ff7b72]',
+  BLUE: 'border-[#5ce1e6]/60 text-[#5ce1e6]',
 };
 
 function PanelFrame({
@@ -168,13 +156,16 @@ export function ChestOverlay({
   const [selectedMatId, setSelectedMatId] = useState<string>(MATERIALS[0].id);
   const [eqFilter, setEqFilter] = useState<'WEAPON' | 'ARTIFACT' | 'CHARM'>('WEAPON');
 
+  const lang = hud.lang;
+  const ui = t(lang);
   const pageSize = 32; // 8 x 4 grid matching UI_design_chest_material_draf.png
   const totalPages = Math.max(1, Math.ceil(MATERIALS.length / pageSize));
   const pageMaterials = MATERIALS.slice(matPage * pageSize, (matPage + 1) * pageSize);
   const selectedMat = MATERIAL_MAP[selectedMatId] ?? MATERIALS[0];
+  const selectedMatText = getMaterialText(selectedMat.id, lang);
 
   const activeWeapon = hud.activeWeapon;
-  const activeWeaponLabel = CLASS_DATA[activeWeapon].weaponLabel;
+  const activeWeaponLabel = getClassText(activeWeapon, lang).weaponLabel;
   const activeLoadout = hud.saveData.loadouts[activeWeapon];
 
   const ownedFiltered = useMemo(() => {
@@ -197,8 +188,9 @@ export function ChestOverlay({
 
   return (
     <PanelFrame
-      title="Rương"
+      title={ui.chest}
       onClose={handlers.onClose}
+      closeLabel={ui.closeLabel}
       extraHeader={
         <div className="flex items-center gap-1.5 rounded-[2px] border border-[#5a3d20] bg-[#120e0b] px-2.5 py-1 text-xs font-bold text-[#e5a93c]">
           <UiSprite sprite={UI_SPRITES.coinGold} className="h-4 w-4" />
@@ -210,16 +202,16 @@ export function ChestOverlay({
         <div className="flex gap-2">
           <TabButton active={tab === 'MATERIAL'} onClick={() => setTab('MATERIAL')}>
             <UiSprite sprite={UI_SPRITES.btnWoodBag} className="h-4 w-5" />
-            Material
+            {ui.materialTab}
           </TabButton>
           <TabButton active={tab === 'EQUIPMENT'} onClick={() => setTab('EQUIPMENT')}>
             <UiSprite sprite={UI_SPRITES.slotEqWeapon} className="h-4 w-4" />
-            Equipment
+            {ui.equipmentTab}
           </TabButton>
         </div>
         {tab === 'EQUIPMENT' && (
           <span className="text-[11px] text-[#cbb89d]">
-            Artifact trang bị không làm thay đổi hình ảnh nhân vật.
+            {ui.artifactNote}
           </span>
         )}
       </div>
@@ -233,19 +225,19 @@ export function ChestOverlay({
                 disabled={matPage <= 0}
                 onClick={() => setMatPage((p) => Math.max(0, p - 1))}
                 className="flex h-9 w-9 cursor-pointer items-center justify-center transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-                aria-label="Trang trước"
+                aria-label={ui.prevPage}
               >
                 <UiSprite sprite={UI_SPRITES.iconArrowLeft} className="h-9 w-9" />
               </button>
               <span className="text-sm font-bold tracking-wide text-[#f6e7c8]">
-                Hộp nguyên liệu · Trang {matPage + 1}/{totalPages}
+                {ui.materialBox(matPage + 1, totalPages)}
               </span>
               <button
                 type="button"
                 disabled={matPage >= totalPages - 1}
                 onClick={() => setMatPage((p) => Math.min(totalPages - 1, p + 1))}
                 className="flex h-9 w-9 cursor-pointer items-center justify-center transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-                aria-label="Trang sau"
+                aria-label={ui.nextPage}
               >
                 <UiSprite sprite={UI_SPRITES.iconArrowRight} className="h-9 w-9" />
               </button>
@@ -269,16 +261,28 @@ export function ChestOverlay({
                   <button
                     key={mat.id}
                     type="button"
+                    title={getMaterialText(mat.id, lang).name}
                     onClick={() => setSelectedMatId(mat.id)}
-                    className={`relative flex aspect-square cursor-pointer flex-col items-center justify-center transition-transform hover:scale-[1.05] ${
-                      qty <= 0 ? 'opacity-65' : ''
+                    className={`relative flex aspect-square cursor-pointer flex-col items-center justify-center p-1.5 transition-transform hover:scale-[1.05] ${
+                      qty <= 0 ? 'opacity-55 grayscale-[0.4]' : ''
                     }`}
                     style={spriteBgStyle(isSelected ? UI_SPRITES.slotWoodSelected : UI_SPRITES.slotWood)}
                   >
-                    <span className={`text-base font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${RARITY_COLOR[mat.rarity]}`}>
-                      {RARITY_GLYPH[mat.rarity]}
-                    </span>
-                    <span className="font-mono-num absolute right-1.5 bottom-1 text-[10px] font-bold text-[#fff5df] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+                    <ItemIcon
+                      id={mat.id}
+                      alt={getMaterialText(mat.id, lang).name}
+                      className="h-9 w-9"
+                      fallback={
+                        <span className={`text-base font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${RARITY_COLOR[mat.rarity]}`}>
+                          {getRarityGlyph(mat.rarity, lang)}
+                        </span>
+                      }
+                    />
+                    <span
+                      className={`font-mono-num absolute right-1.5 bottom-1 text-[10px] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.98)] ${
+                        qty > 0 ? RARITY_COLOR[mat.rarity] : 'text-[#b8afa2]'
+                      }`}
+                    >
                       ×{qty}
                     </span>
                   </button>
@@ -291,37 +295,44 @@ export function ChestOverlay({
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2.5 border-b border-[#4a3420] pb-2.5">
                 <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center p-1.5"
                   style={spriteBgStyle(UI_SPRITES.slotGold)}
                 >
-                  <span className={`text-lg font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${RARITY_COLOR[selectedMat.rarity]}`}>
-                    {RARITY_GLYPH[selectedMat.rarity]}
-                  </span>
+                  <ItemIcon
+                    id={selectedMat.id}
+                    alt={selectedMatText.name}
+                    className="h-9 w-9"
+                    fallback={
+                      <span className={`text-lg font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${RARITY_COLOR[selectedMat.rarity]}`}>
+                        {getRarityGlyph(selectedMat.rarity, lang)}
+                      </span>
+                    }
+                  />
                 </div>
-                <div className="text-base leading-tight font-bold text-[#fff5df]">{selectedMat.name}</div>
+                <div className="text-base leading-tight font-bold text-[#fff5df]">{selectedMatText.name}</div>
               </div>
               <div className="text-[#d6c7b2]">
-                Loại:{' '}
+                {ui.typeLabel}{' '}
                 <span className={`font-semibold ${RARITY_COLOR[selectedMat.rarity]}`}>
-                  {RARITY_LABEL[selectedMat.rarity]}
+                  {getRarityLabel(selectedMat.rarity, lang)}
                 </span>
               </div>
               <div className="text-[#d6c7b2]">
-                Rơi từ:{' '}
-                <span className="font-medium text-white">{BOSS_DATA[selectedMat.sourceBossId].displayName}</span>
+                {ui.dropsFrom}{' '}
+                <span className="font-medium text-white">{getBossText(selectedMat.sourceBossId, lang).displayName}</span>
               </div>
               <div className="text-[#d6c7b2]">
-                Đang có:{' '}
+                {ui.ownedQty}{' '}
                 <span className="font-mono-num font-bold text-[#e5a93c]">
                   {hud.saveData.materials[selectedMat.id] ?? 0}
                 </span>
               </div>
               <div className="pt-1 text-[#d6c7b2]">
-                Dùng cho: <span className="text-[#fff5df]">{selectedMat.usedFor}</span>
+                {ui.usedFor} <span className="text-[#fff5df]">{selectedMatText.usedFor}</span>
               </div>
             </div>
             <div className="mt-6 border-t border-[#4a3420] pt-3 text-[11px] text-[#baa68c]">
-              T = Thường · Đ = Đặc trưng · H = Hiếm
+              {ui.rarityLegend}
             </div>
           </div>
         </div>
@@ -330,7 +341,7 @@ export function ChestOverlay({
           <div className="rounded-[2px] border-2 border-[#4d3521] bg-[#130f0c] p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)]">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#fff5df]">
               <UiSprite sprite={UI_SPRITES.gemAmber} className="h-4 w-4" />
-              Đang trang bị
+              {ui.equippedHeading}
             </h3>
             <div className="space-y-2">
               {DISPLAY_SLOTS.map((slot) => {
@@ -338,7 +349,7 @@ export function ChestOverlay({
                 const eq = eqId ? EQUIPMENT_MAP[eqId] : null;
                 const lv = eqId ? hud.saveData.equipmentLevels[eqId] ?? 1 : 0;
                 const isWeapon = slot === 'WEAPON';
-                const label = isWeapon ? `Vũ khí · ${activeWeaponLabel}` : SLOT_LABELS[slot];
+                const label = isWeapon ? `${getSlotLabel('WEAPON', lang)} · ${activeWeaponLabel}` : getSlotLabel(slot, lang);
                 return (
                   <button
                     key={slot}
@@ -347,21 +358,30 @@ export function ChestOverlay({
                     onClick={() => {
                       if (!isWeapon && eq) handlers.onUnequipSlot(slot);
                     }}
-                    title={!isWeapon && eq ? 'Bấm để tháo trang bị' : undefined}
+                    title={!isWeapon && eq ? ui.clickToUnequip : undefined}
                     className={`flex w-full items-center gap-2.5 rounded-[2px] border px-2 py-1.5 text-left text-xs transition-colors ${
                       eq
                         ? 'border-[#8f6232] bg-[#241b13]'
                         : 'border-[#3b2c20] bg-[#191410]'
                     } ${!isWeapon && eq ? 'cursor-pointer hover:border-[#e5a93c]' : 'cursor-default'}`}
                   >
-                    <UiSprite
-                      sprite={eq ? UI_SPRITES.slotGold : SLOT_SPRITES[slot]}
-                      className="flex h-10 w-10 items-center justify-center"
-                    />
+                    {eq ? (
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center p-1"
+                        style={spriteBgStyle(UI_SPRITES.slotGold)}
+                      >
+                        <ItemIcon id={eq.id} alt={getEquipmentName(eq.id, lang)} className="h-8 w-8" />
+                      </div>
+                    ) : (
+                      <UiSprite
+                        sprite={SLOT_SPRITES[slot]}
+                        className="flex h-10 w-10 items-center justify-center"
+                      />
+                    )}
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-semibold text-[#d6c7b2]">{label}</div>
                       <div className={`truncate text-xs font-bold ${eq ? 'text-[#f4c65d]' : 'text-[#7f6d5a]'}`}>
-                        {eq ? `${eq.name}${lv > 1 ? ` +${lv}` : ''}` : 'Trống'}
+                        {eq ? `${getEquipmentName(eq.id, lang)}${lv > 1 ? ` +${lv}` : ''}` : ui.empty}
                       </div>
                     </div>
                   </button>
@@ -382,17 +402,17 @@ export function ChestOverlay({
           <div className="rounded-[2px] border-2 border-[#4d3521] bg-[#130f0c] p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)]">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#fff5df]">
               <UiSprite sprite={UI_SPRITES.btnWoodBag} className="h-4 w-5" />
-              Đã sở hữu
+              {ui.ownedHeading}
             </h3>
             <div className="mb-3 flex gap-2">
               <TabButton active={eqFilter === 'WEAPON'} onClick={() => setEqFilter('WEAPON')}>
-                Vũ khí
+                {ui.weaponTab}
               </TabButton>
               <TabButton active={eqFilter === 'ARTIFACT'} onClick={() => setEqFilter('ARTIFACT')}>
-                Artifact
+                {ui.artifactTab}
               </TabButton>
               <TabButton active={eqFilter === 'CHARM'} onClick={() => setEqFilter('CHARM')}>
-                Charm
+                {ui.charmTab}
               </TabButton>
             </div>
 
@@ -414,22 +434,21 @@ export function ChestOverlay({
                     ? hud.saveData.loadouts[eq.weaponType ?? activeWeapon].equipped.WEAPON === eq.id &&
                       eq.weaponType === activeWeapon
                     : equippedIds.has(eq.id);
+                const eqName = getEquipmentName(eq.id, lang);
                 return (
                   <button
                     key={eq.id}
                     type="button"
-                    title={eq.rechargePerArrow ? `Sạc tên: ${eq.maxAmmo ?? 5} · Nạp: ${eq.rechargePerArrow}s/mũi` : eq.name}
+                    title={eq.rechargePerArrow ? `${eqName} · ${ui.ammoStat}: ${eq.maxAmmo ?? 5} · ${ui.reloadStat}: ${eq.rechargePerArrow}s/${ui.arrowUnit}` : eqName}
                     onClick={() => handlers.onEquipItem(eq.id)}
-                    className="flex aspect-square cursor-pointer flex-col items-center justify-between p-2 text-center transition-transform hover:scale-[1.04]"
+                    className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-0.5 p-1.5 text-center transition-transform hover:scale-[1.04]"
                     style={spriteBgStyle(isEquipped ? UI_SPRITES.slotGoldSelected : UI_SPRITES.slotWood)}
                   >
-                    <span className="text-[9px] font-bold text-[#e6d5bc] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
-                      {eq.weaponType ? CLASS_DATA[eq.weaponType].weaponLabel : SLOT_LABELS[eq.slot]}
+                    <ItemIcon id={eq.id} alt={eqName} className="h-10 w-10" />
+                    <span className="line-clamp-1 w-full text-[9px] leading-tight font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      {eqName}
                     </span>
-                    <span className="line-clamp-2 text-[10px] leading-tight font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                      {eq.name}
-                    </span>
-                    <span className="font-mono-num text-[9px] font-bold text-[#f4c65d] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+                    <span className="font-mono-num text-[9px] leading-none font-bold text-[#f4c65d] drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
                       T{eq.tier} · Lv{lv}
                     </span>
                   </button>
@@ -438,7 +457,7 @@ export function ChestOverlay({
             </div>
 
             {ownedFiltered.length === 0 && (
-              <p className="mt-3 text-xs text-[#baa68c]">Chưa có trang bị nào.</p>
+              <p className="mt-3 text-xs text-[#baa68c]">{ui.noEquipment}</p>
             )}
           </div>
         </div>
@@ -459,12 +478,16 @@ export function LoadoutOverlay({
   targetBossId: BossId | null;
   handlers: HubOverlayHandlers;
 }) {
+  const lang = hud.lang;
+  const ui = t(lang);
   const weapon = hud.activeWeapon;
   const cls = CLASS_DATA[weapon];
+  const clsText = getClassText(weapon, lang);
   const loadout = hud.saveData.loadouts[weapon];
   const stats = computeLoadoutStats(hud.saveData, weapon);
   const previewBossId = targetBossId ?? 'boss_1';
   const previewBoss = BOSS_DATA[previewBossId];
+  const previewBossText = getBossText(previewBossId, lang);
   const previewLevel = hud.saveData.bestiaryLevels[previewBossId];
 
   const handleBack = () => {
@@ -477,15 +500,15 @@ export function LoadoutOverlay({
 
   return (
     <PanelFrame
-      title={`Loadout · ${cls.weaponLabel}`}
+      title={`Loadout · ${clsText.weaponLabel}`}
       onClose={handleBack}
-      closeLabel={origin === 'CHEST' ? 'Quay lại Rương' : 'F / Esc · Đóng'}
+      closeLabel={origin === 'CHEST' ? ui.backToChest : ui.closeLabel}
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {(['SWORD', 'SPEAR', 'CROSSBOW'] as WeaponType[]).map((w) => (
             <TabButton key={w} active={weapon === w} onClick={() => handlers.onSelectWeapon(w)}>
-              {CLASS_DATA[w].displayName}
+              {getClassText(w, lang).displayName}
             </TabButton>
           ))}
         </div>
@@ -496,8 +519,8 @@ export function LoadoutOverlay({
           <span>Break <strong className="text-[#e5a93c]">+{Math.round(stats.breakBonusPct * 100)}%</strong></span>
           {weapon === 'CROSSBOW' && (
             <>
-              <span>Sạc <strong className="text-[#7ce868]">{stats.maxAmmo}</strong></span>
-              <span>Nạp <strong className="text-[#7ce868]">{stats.rechargePerArrow}s/mũi</strong></span>
+              <span>{ui.ammoStat} <strong className="text-[#7ce868]">{stats.maxAmmo}</strong></span>
+              <span>{ui.reloadStat} <strong className="text-[#7ce868]">{stats.rechargePerArrow}s/{ui.arrowUnit}</strong></span>
             </>
           )}
         </div>
@@ -505,36 +528,29 @@ export function LoadoutOverlay({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_290px]">
         <div className="space-y-4">
-          {/* Passive & Flaw card */}
+          {/* Class Trait & Flaw card */}
           <div className="border border-[#3d4756] bg-[#1a2029] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {cls.passiveName ? (
-                <div>
-                  <div className="text-xs font-semibold tracking-wider text-[#e5a93c] uppercase">
-                    Nội tại · {cls.passiveName}
-                  </div>
-                  <p className="mt-1 text-xs text-[#c9d1d9]">{cls.passiveDesc}</p>
-                </div>
-              ) : weapon === 'CROSSBOW' ? (
+              {weapon === 'CROSSBOW' ? (
                 <div className="text-xs text-[#9aa5b4]">
-                  Thông số nạp tên do <strong className="text-[#e6edf3]">Vũ khí Nỏ</strong> quyết định ({stats.maxAmmo} mũi · {stats.rechargePerArrow}s/mũi).
+                  {ui.crossbowAmmoNote(stats.maxAmmo, stats.rechargePerArrow)}
                 </div>
               ) : (
                 <div className="text-xs font-semibold tracking-wider text-[#9aa5b4] uppercase">
-                  Đặc tính · {cls.displayName}
+                  {ui.traitLabel} · {clsText.displayName}
                 </div>
               )}
               <span className="border border-[#f85149]/50 bg-[#2d1b1e] px-2.5 py-1 text-[11px] font-semibold text-[#ff9b95]">
-                {cls.lostTraitLabel}
+                {clsText.lostTraitLabel}
               </span>
             </div>
             <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-[#9aa5b4]">
               <span>Pogo: <strong className="text-[#e6edf3]">{cls.pogoType}</strong></span>
-              <span>Heal: <strong className="text-[#e6edf3]">{cls.healData.healType} (+{cls.healData.hpRestored} HP / {cls.healData.energyCost} E{cls.healData.usableInAir ? ', trên không' : ''})</strong></span>
-              <span>Charge: <strong className="text-[#e6edf3]">{cls.hasCharge ? 'Có' : 'Không'}</strong></span>
+              <span>Heal: <strong className="text-[#e6edf3]">{cls.healData.healType} (+{cls.healData.hpRestored} HP / {cls.healData.energyCost} E{cls.healData.usableInAir ? `, ${ui.inAir}` : ''})</strong></span>
+              <span>Charge: <strong className="text-[#e6edf3]">{cls.hasCharge ? ui.yes : ui.no}</strong></span>
             </div>
             <div className="mt-2 border-t border-[#303947] pt-2 text-[11px] text-[#c9d1d9]">
-              <span className="font-semibold text-[#5ce1e6]">Ultimate · {cls.ultName}:</span> {cls.ultSummary}
+              <span className="font-semibold text-[#5ce1e6]">Ultimate · {clsText.ultName}:</span> {clsText.ultSummary}
             </div>
           </div>
 
@@ -551,6 +567,7 @@ export function LoadoutOverlay({
                   <div className="space-y-2">
                     {options.map((opt) => {
                       const active = opt.id === selectedId;
+                      const ft = getFormText(weapon, opt, lang);
                       return (
                         <button
                           key={opt.id}
@@ -562,8 +579,8 @@ export function LoadoutOverlay({
                               : 'border-[#485364] bg-[#212834] hover:border-[#8b949e]'
                           }`}
                         >
-                          <div className="text-xs font-bold text-white">{opt.label}</div>
-                          <div className="mt-1 text-[11px] text-[#c9d1d9]">{opt.summary}</div>
+                          <div className="text-xs font-bold text-white">{ft.label}</div>
+                          <div className="mt-1 text-[11px] text-[#c9d1d9]">{ft.summary}</div>
                         </button>
                       );
                     })}
@@ -578,17 +595,18 @@ export function LoadoutOverlay({
         <div className="flex flex-col gap-4">
           <div className="border border-[#3d4756] bg-[#1a2029] p-4">
             <h3 className="mb-2.5 text-xs font-bold tracking-wider text-white uppercase">
-              Trang bị đang mặc
+              {ui.equippedSummary}
             </h3>
             <div className="space-y-1.5 text-xs">
               {DISPLAY_SLOTS.map((slot) => {
                 const eqId = loadout.equipped[slot];
                 const eq = eqId ? EQUIPMENT_MAP[eqId] : null;
                 return (
-                  <div key={slot} className="flex items-center justify-between text-[#c9d1d9]">
-                    <span>{SLOT_LABELS[slot]}</span>
-                    <span className={eq ? 'font-medium text-white' : 'text-[#6e7681]'}>
-                      {eq ? eq.name : 'Trống'}
+                  <div key={slot} className="flex items-center justify-between gap-2 text-[#c9d1d9]">
+                    <span>{getSlotLabel(slot, lang)}</span>
+                    <span className={`flex min-w-0 items-center gap-1.5 ${eq ? 'font-medium text-white' : 'text-[#6e7681]'}`}>
+                      {eq && <ItemIcon id={eq.id} alt={getEquipmentName(eq.id, lang)} className="h-5 w-5" />}
+                      <span className="truncate">{eq ? getEquipmentName(eq.id, lang) : ui.empty}</span>
                     </span>
                   </div>
                 );
@@ -598,20 +616,20 @@ export function LoadoutOverlay({
 
           <div className="border border-[#3d4756] bg-[#1a2029] p-4">
             <div className="text-[11px] font-semibold tracking-wider text-[#9aa5b4] uppercase">
-              Mục tiêu Quest
+              {ui.questTarget}
             </div>
             <div className="mt-1 text-base font-bold text-white">
               {previewLevel === 'UNMET' && !hud.saveData.unlockedBosses.includes(previewBossId)
                 ? '???'
-                : previewBoss.displayName}
+                : previewBossText.displayName}
             </div>
-            <div className="mt-0.5 text-xs text-[#5ce1e6]">Cõi {REALM_LABEL[previewBoss.realm]}</div>
+            <div className="mt-0.5 text-xs text-[#5ce1e6]">{ui.realmPrefix(getRealmLabel(previewBoss.realm, lang))}</div>
             <p className="mt-2 text-xs text-[#c9d1d9]">
               {previewLevel === 'UNMET'
-                ? 'Chưa có ghi chép Bestiary.'
+                ? ui.noBestiaryEntry
                 : previewLevel === 'DEFEATED'
-                ? previewBoss.formHint
-                : previewBoss.bestiaryDescription}
+                ? previewBossText.formHint
+                : previewBossText.bestiaryDescription}
             </p>
             {targetBossId && (
               <button
@@ -619,7 +637,7 @@ export function LoadoutOverlay({
                 onClick={() => handlers.onStartQuest(targetBossId)}
                 className="mt-4 w-full cursor-pointer bg-[#e5a93c] py-2.5 text-xs font-bold text-[#11151b] transition-colors hover:bg-[#f0b950]"
               >
-                Vào trận · {previewBoss.displayName}
+                {ui.enterBattle} · {previewBossText.displayName}
               </button>
             )}
           </div>
@@ -637,19 +655,23 @@ export function QuestBoardOverlay({
   hud: HudSnapshot;
   handlers: HubOverlayHandlers;
 }) {
+  const lang = hud.lang;
+  const ui = t(lang);
   return (
     <PanelFrame
-      title="Bảng Quest"
+      title={ui.questBoard}
       onClose={handlers.onClose}
+      closeLabel={ui.closeLabel}
       extraHeader={
         <span className="font-mono-num border border-[#485364] bg-[#1a2029] px-3 py-1 text-xs font-semibold text-[#e5a93c]">
-          {hud.saveData.gold} Vàng
+          {hud.saveData.gold} {ui.goldWord}
         </span>
       }
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {BOSS_ORDER.map((bossId) => {
           const boss = BOSS_DATA[bossId];
+          const bt = getBossText(bossId, lang);
           const unlocked = hud.saveData.unlockedBosses.includes(bossId);
           const met = hud.saveData.bestiaryLevels[bossId] !== 'UNMET';
           const fee = met ? boss.entryFeeGold : 0;
@@ -669,33 +691,33 @@ export function QuestBoardOverlay({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-lg font-bold text-white">
-                      {unlocked ? boss.displayName : '???'}
+                      {unlocked ? bt.displayName : '???'}
                     </h3>
                     <div className="text-xs font-medium text-[#5ce1e6]">
-                      Cõi {REALM_LABEL[boss.realm]}
+                      {ui.realmPrefix(getRealmLabel(boss.realm, lang))}
                     </div>
                   </div>
                   <span className="border border-[#485364] bg-[#212834] px-2 py-0.5 text-[11px] font-medium text-[#c9d1d9]">
                     {unlocked
                       ? defeatedCount > 0
-                        ? `Đã hạ ×${defeatedCount}`
-                        : 'Sẵn sàng'
-                      : 'Đã khoá'}
+                        ? ui.defeatedCount(defeatedCount)
+                        : ui.ready
+                      : ui.locked}
                   </span>
                 </div>
 
                 <p className="mt-2.5 text-xs text-[#c9d1d9]">
-                  {unlocked ? boss.lore : 'Hạ boss trước để mở vết nứt tiếp theo.'}
+                  {unlocked ? bt.lore : ui.unlockPrevBoss}
                 </p>
 
                 {unlocked && (
                   <div className="font-mono-num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#9aa5b4]">
-                    <span>Giới hạn: <strong className="text-white">{boss.timeLimitSeconds}s</strong></span>
-                    <span>Thưởng: <strong className="text-[#e5a93c]">{boss.completionGold} Vàng</strong></span>
+                    <span>{ui.timeLimit} <strong className="text-white">{boss.timeLimitSeconds}s</strong></span>
+                    <span>{ui.reward} <strong className="text-[#e5a93c]">{boss.completionGold} {ui.goldWord}</strong></span>
                     <span>
-                      Phí:{' '}
+                      {ui.fee}{' '}
                       <strong className={fee === 0 ? 'text-[#7ce868]' : canAfford ? 'text-white' : 'text-[#ff7b72]'}>
-                        {fee === 0 ? 'Miễn phí lần đầu' : `${fee} Vàng`}
+                        {fee === 0 ? ui.freeFirstTime : `${fee} ${ui.goldWord}`}
                       </strong>
                     </span>
                   </div>
@@ -709,7 +731,7 @@ export function QuestBoardOverlay({
                   onClick={() => handlers.onOpenLoadout('QUEST', bossId)}
                   className="flex-1 cursor-pointer border border-[#485364] bg-[#262e3a] py-2 text-xs font-semibold text-[#e6edf3] hover:border-[#8b949e] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Mở Loadout
+                  {ui.openLoadout}
                 </button>
                 <button
                   type="button"
@@ -717,7 +739,7 @@ export function QuestBoardOverlay({
                   onClick={() => handlers.onStartQuest(bossId)}
                   className="flex-1 cursor-pointer bg-[#e5a93c] py-2 text-xs font-bold text-[#11151b] hover:bg-[#f0b950] disabled:cursor-not-allowed disabled:bg-[#3d4756] disabled:text-[#8b949e]"
                 >
-                  Nhận quest
+                  {ui.acceptQuest}
                 </button>
               </div>
             </div>
@@ -736,6 +758,8 @@ export function BlacksmithOverlay({
   hud: HudSnapshot;
   handlers: HubOverlayHandlers;
 }) {
+  const lang = hud.lang;
+  const ui = t(lang);
   const [tab, setTab] = useState<'CRAFT' | 'UPGRADE' | 'BUY'>('CRAFT');
   const craftable = EQUIPMENT.filter((e) => Boolean(e.recipe));
   const owned = hud.saveData.ownedEquipment
@@ -747,11 +771,12 @@ export function BlacksmithOverlay({
 
   return (
     <PanelFrame
-      title="Thợ rèn"
+      title={ui.blacksmith}
       onClose={handlers.onClose}
+      closeLabel={ui.closeLabel}
       extraHeader={
         <span className="font-mono-num border border-[#485364] bg-[#1a2029] px-3 py-1 text-xs font-semibold text-[#e5a93c]">
-          {hud.saveData.gold} Vàng
+          {hud.saveData.gold} {ui.goldWord}
         </span>
       }
     >
@@ -761,13 +786,13 @@ export function BlacksmithOverlay({
 
       <div className="mb-5 flex gap-2">
         <TabButton active={tab === 'CRAFT'} onClick={() => setTab('CRAFT')}>
-          Chế tạo
+          {ui.craftTab}
         </TabButton>
         <TabButton active={tab === 'UPGRADE'} onClick={() => setTab('UPGRADE')}>
-          Nâng cấp
+          {ui.upgradeTab}
         </TabButton>
         <TabButton active={tab === 'BUY'} onClick={() => setTab('BUY')}>
-          Mua nguyên liệu ({remainingDaily}/{DAILY_BUY_LIMIT})
+          {ui.buyMatTab(remainingDaily, DAILY_BUY_LIMIT)}
         </TabButton>
       </div>
 
@@ -787,37 +812,47 @@ export function BlacksmithOverlay({
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-bold text-white">{eq.name}</div>
-                      <div className="text-[11px] text-[#9aa5b4]">
-                        {SLOT_LABELS[eq.slot]}
-                        {eq.weaponType ? ` · ${CLASS_DATA[eq.weaponType].weaponLabel}` : ''} · T{eq.tier}
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="flex h-12 w-12 shrink-0 items-center justify-center p-1"
+                        style={spriteBgStyle(isOwned ? UI_SPRITES.slotGold : UI_SPRITES.slotWood)}
+                      >
+                        <ItemIcon id={eq.id} alt={getEquipmentName(eq.id, lang)} className="h-9 w-9" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-white">{getEquipmentName(eq.id, lang)}</div>
+                        <div className="text-[11px] text-[#9aa5b4]">
+                          {getSlotLabel(eq.slot, lang)}
+                          {eq.weaponType ? ` · ${getClassText(eq.weaponType, lang).weaponLabel}` : ''} · T{eq.tier}
+                        </div>
                       </div>
                     </div>
                     {isOwned && (
                       <span className="border border-[#7ce868]/50 px-2 py-0.5 text-[10px] font-semibold text-[#7ce868]">
-                        Đã sở hữu
+                        {ui.ownedBadge}
                       </span>
                     )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[#e5a93c]">
                     {eq.atk && <span>ATK {eq.atk}</span>}
                     {eq.def && <span>DEF {eq.def}</span>}
-                    {eq.maxAmmo && <span className="text-[#7ce868]">Sạc {eq.maxAmmo}</span>}
-                    {eq.rechargePerArrow && <span className="text-[#7ce868]">Nạp {eq.rechargePerArrow}s/mũi</span>}
+                    {eq.maxAmmo && <span className="text-[#7ce868]">{ui.ammoStat} {eq.maxAmmo}</span>}
+                    {eq.rechargePerArrow && <span className="text-[#7ce868]">{ui.reloadStat} {eq.rechargePerArrow}s/{ui.arrowUnit}</span>}
                     {eq.bonuses.map((b, i) => (
-                      <span key={i}>{b.label}</span>
+                      <span key={i}>{getBonusLabel(b, lang)}</span>
                     ))}
                   </div>
                   <div className="mt-2.5 space-y-1 text-[11px] text-[#c9d1d9]">
-                    <div className={canGold ? 'text-[#c9d1d9]' : 'text-[#ff7b72]'}>
-                      • {recipe.goldCost} Vàng
+                    <div className={`flex items-center gap-1.5 ${canGold ? 'text-[#c9d1d9]' : 'text-[#ff7b72]'}`}>
+                      <UiSprite sprite={UI_SPRITES.coinGold} className="h-3.5 w-3.5" />
+                      <span>{recipe.goldCost} {ui.goldWord}</span>
                     </div>
                     {Object.entries(recipe.materials).map(([matId, need]) => {
                       const have = hud.saveData.materials[matId] ?? 0;
                       return (
-                        <div key={matId} className={have >= need ? 'text-[#c9d1d9]' : 'text-[#ff7b72]'}>
-                          • {MATERIAL_MAP[matId]?.name ?? matId}: {have}/{need}
+                        <div key={matId} className={`flex items-center gap-1.5 ${have >= need ? 'text-[#c9d1d9]' : 'text-[#ff7b72]'}`}>
+                          <ItemIcon id={matId} alt={getMaterialText(matId, lang).name} className="h-4 w-4" />
+                          <span>{getMaterialText(matId, lang).name}: {have}/{need}</span>
                         </div>
                       );
                     })}
@@ -829,7 +864,7 @@ export function BlacksmithOverlay({
                   onClick={() => handlers.onCraftItem(eq.id)}
                   className="mt-3 w-full cursor-pointer bg-[#e5a93c] py-2 text-xs font-bold text-[#11151b] hover:bg-[#f0b950] disabled:cursor-not-allowed disabled:bg-[#3d4756] disabled:text-[#8b949e]"
                 >
-                  {isOwned ? 'Đã rèn' : 'Rèn ngay'}
+                  {isOwned ? ui.craftedBtn : ui.craftNowBtn}
                 </button>
               </div>
             );
@@ -854,19 +889,29 @@ export function BlacksmithOverlay({
                 className="flex flex-col justify-between border border-[#485364] bg-[#1a2029] p-4"
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-white">{eq.name}</span>
-                    <span className="font-mono-num text-xs font-semibold text-[#e5a93c]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div
+                        className="flex h-11 w-11 shrink-0 items-center justify-center p-1"
+                        style={spriteBgStyle(UI_SPRITES.slotGold)}
+                      >
+                        <ItemIcon id={eq.id} alt={getEquipmentName(eq.id, lang)} className="h-8 w-8" />
+                      </div>
+                      <span className="truncate text-sm font-bold text-white">{getEquipmentName(eq.id, lang)}</span>
+                    </div>
+                    <span className="font-mono-num shrink-0 text-xs font-semibold text-[#e5a93c]">
                       Lv.{curLv}{maxed ? ' (MAX)' : ` → Lv.${curLv + 1}`}
                     </span>
                   </div>
                   {!maxed && (
                     <div className="mt-2 space-y-1 text-[11px] text-[#c9d1d9]">
-                      <div className={hud.saveData.gold >= goldCost ? '' : 'text-[#ff7b72]'}>
-                        • {goldCost} Vàng
+                      <div className={`flex items-center gap-1.5 ${hud.saveData.gold >= goldCost ? '' : 'text-[#ff7b72]'}`}>
+                        <UiSprite sprite={UI_SPRITES.coinGold} className="h-3.5 w-3.5" />
+                        <span>{goldCost} {ui.goldWord}</span>
                       </div>
-                      <div className={haveMat >= matNeed ? '' : 'text-[#ff7b72]'}>
-                        • {MATERIAL_MAP[matId]?.name ?? matId}: {haveMat}/{matNeed}
+                      <div className={`flex items-center gap-1.5 ${haveMat >= matNeed ? '' : 'text-[#ff7b72]'}`}>
+                        <ItemIcon id={matId} alt={getMaterialText(matId, lang).name} className="h-4 w-4" />
+                        <span>{getMaterialText(matId, lang).name}: {haveMat}/{matNeed}</span>
                       </div>
                     </div>
                   )}
@@ -877,7 +922,7 @@ export function BlacksmithOverlay({
                   onClick={() => handlers.onUpgradeItem(eq.id)}
                   className="mt-3 w-full cursor-pointer bg-[#e5a93c] py-2 text-xs font-bold text-[#11151b] hover:bg-[#f0b950] disabled:cursor-not-allowed disabled:bg-[#3d4756] disabled:text-[#8b949e]"
                 >
-                  {maxed ? 'Đã tối đa' : 'Nâng cấp'}
+                  {maxed ? ui.maxedBtn : ui.upgradeBtn}
                 </button>
               </div>
             );
@@ -888,7 +933,7 @@ export function BlacksmithOverlay({
       {tab === 'BUY' && (
         <div>
           <p className="mb-3 text-xs text-[#9aa5b4]">
-            Hôm nay còn <strong className="text-white">{remainingDaily}/{DAILY_BUY_LIMIT}</strong> lượt mua nguyên liệu cơ bản.
+            {ui.dailyBuyNote(remainingDaily, DAILY_BUY_LIMIT)}
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {BUYABLE_MATERIALS.map((entry) => {
@@ -900,10 +945,18 @@ export function BlacksmithOverlay({
                   key={entry.id}
                   className="flex items-center justify-between gap-3 border border-[#485364] bg-[#1a2029] p-4"
                 >
-                  <div>
-                    <div className="text-sm font-bold text-white">{mat.name}</div>
-                    <div className="text-[11px] text-[#9aa5b4]">
-                      Đang có: {have} · Rơi từ {BOSS_DATA[mat.sourceBossId].displayName}
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center p-1"
+                      style={spriteBgStyle(UI_SPRITES.slotWood)}
+                    >
+                      <ItemIcon id={entry.id} alt={getMaterialText(entry.id, lang).name} className="h-8 w-8" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-white">{getMaterialText(entry.id, lang).name}</div>
+                      <div className="text-[11px] text-[#9aa5b4]">
+                        {ui.ownedCountShort} {have} · {ui.dropsFromShort} {getBossText(mat.sourceBossId, lang).displayName}
+                      </div>
                     </div>
                   </div>
                   <button
@@ -912,7 +965,7 @@ export function BlacksmithOverlay({
                     onClick={() => handlers.onBuyMaterial(entry.id)}
                     className="cursor-pointer bg-[#e5a93c] px-4 py-2 text-xs font-bold whitespace-nowrap text-[#11151b] hover:bg-[#f0b950] disabled:cursor-not-allowed disabled:bg-[#3d4756] disabled:text-[#8b949e]"
                   >
-                    {entry.price} Vàng
+                    {entry.price} {ui.goldWord}
                   </button>
                 </div>
               );
@@ -932,18 +985,22 @@ export function BestiaryOverlay({
   hud: HudSnapshot;
   handlers: HubOverlayHandlers;
 }) {
+  const lang = hud.lang;
+  const ui = t(lang);
   const [selectedId, setSelectedId] = useState<BossId>('boss_1');
   const boss = BOSS_DATA[selectedId];
+  const bossText = getBossText(selectedId, lang);
   const level = hud.saveData.bestiaryLevels[selectedId];
   const seenMoves = hud.saveData.seenBossMoves[selectedId] ?? [];
   const defeatedCount = hud.saveData.defeatedCounts[selectedId] ?? 0;
 
   return (
-    <PanelFrame title="Bestiary" onClose={handlers.onClose}>
+    <PanelFrame title={ui.bestiary} onClose={handlers.onClose} closeLabel={ui.closeLabel}>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr]">
         <div className="space-y-2">
           {BOSS_ORDER.map((id) => {
             const b = BOSS_DATA[id];
+            const bt = getBossText(id, lang);
             const lv = hud.saveData.bestiaryLevels[id];
             const active = id === selectedId;
             return (
@@ -959,18 +1016,18 @@ export function BestiaryOverlay({
               >
                 <div>
                   <div className="text-sm font-bold text-white">
-                    {lv === 'UNMET' ? '???' : b.displayName}
+                    {lv === 'UNMET' ? '???' : bt.displayName}
                   </div>
-                  <div className="text-[11px] text-[#9aa5b4]">{REALM_LABEL[b.realm]}</div>
+                  <div className="text-[11px] text-[#9aa5b4]">{getRealmLabel(b.realm, lang)}</div>
                 </div>
                 <span className="font-mono-num text-[10px] text-[#e5a93c]">
                   {lv === 'UNMET'
-                    ? 'Chưa gặp'
+                    ? ui.lvUnmet
                     : lv === 'ENCOUNTERED'
-                    ? 'Đã gặp'
+                    ? ui.lvEncountered
                     : lv === 'SEEN_MOVES'
-                    ? 'Đã thấy chiêu'
-                    : 'Đã hạ'}
+                    ? ui.lvSeenMoves
+                    : ui.lvDefeated}
                 </span>
               </button>
             );
@@ -981,47 +1038,46 @@ export function BestiaryOverlay({
           {level === 'UNMET' ? (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center text-[#8b949e]">
               <div className="text-3xl font-bold text-[#485364]">???</div>
-              <p className="mt-2 text-xs">Chưa chạm trán sinh vật này trong Vết Nứt.</p>
+              <p className="mt-2 text-xs">{ui.unmetDesc}</p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-xl font-bold text-white">{boss.displayName}</h3>
+                  <h3 className="text-xl font-bold text-white">{bossText.displayName}</h3>
                   <div className="text-xs font-medium text-[#5ce1e6]">
-                    Cõi {REALM_LABEL[boss.realm]} · {boss.breakEnabled ? 'Có Break Bar ẩn' : 'Không có Break Bar'}
+                    {ui.realmPrefix(getRealmLabel(boss.realm, lang))} · {boss.breakEnabled ? ui.hasBreakBar : ui.noBreakBar}
                   </div>
                 </div>
                 {level === 'DEFEATED' && (
                   <span className="font-mono-num border border-[#e5a93c]/60 px-2.5 py-1 text-xs font-semibold text-[#e5a93c]">
-                    Đã hạ: {defeatedCount} lần
+                    {ui.defeatedTimes(defeatedCount)}
                   </span>
                 )}
               </div>
 
-              <p className="text-sm text-[#e6edf3]">{boss.lore}</p>
-              <p className="text-xs text-[#c9d1d9]">{boss.bestiaryDescription}</p>
+              <p className="text-sm text-[#e6edf3]">{bossText.lore}</p>
+              <p className="text-xs text-[#c9d1d9]">{bossText.bestiaryDescription}</p>
 
               {(level === 'SEEN_MOVES' || level === 'DEFEATED') && (
                 <div className="border-t border-[#303947] pt-3">
                   <div className="mb-2 text-xs font-bold tracking-wider text-white uppercase">
-                    Chiêu thức & Telegraph
+                    {ui.movesHeading}
                   </div>
                   <div className="space-y-1.5">
                     {boss.moves.map((m) => {
                       const known = level === 'DEFEATED' || seenMoves.includes(m.id);
-                      const meta = TELEGRAPH_META[m.telegraphType];
                       return (
                         <div
                           key={m.id}
                           className="flex items-center justify-between border border-[#3d4756] bg-[#212834] px-3 py-2 text-xs"
                         >
                           <span className={known ? 'font-medium text-white' : 'text-[#6e7681]'}>
-                            {known ? m.name : 'Chiêu chưa quan sát'}
+                            {known ? getMoveName(selectedId, m.id, m.name, lang) : ui.unseenMove}
                           </span>
                           {known && (
-                            <span className={`border px-2 py-0.5 text-[10px] font-semibold ${meta.cls}`}>
-                              {meta.label}
+                            <span className={`border px-2 py-0.5 text-[10px] font-semibold ${TELEGRAPH_CLS[m.telegraphType]}`}>
+                              {getTelegraphLabel(m.telegraphType, lang)}
                             </span>
                           )}
                         </div>
@@ -1035,7 +1091,7 @@ export function BestiaryOverlay({
                 <>
                   <div className="border-t border-[#303947] pt-3">
                     <div className="mb-2 text-xs font-bold tracking-wider text-white uppercase">
-                      Nguyên liệu rơi
+                      {ui.dropsHeading}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {boss.drops.map((d) => {
@@ -1043,12 +1099,19 @@ export function BestiaryOverlay({
                         return (
                           <div
                             key={d.materialId}
-                            className="border border-[#485364] bg-[#212834] px-3 py-1.5 text-xs"
+                            className="flex items-center gap-1.5 border border-[#485364] bg-[#212834] px-2.5 py-1 text-xs"
                           >
-                            <span className={`font-bold ${RARITY_COLOR[mat.rarity]}`}>
-                              [{RARITY_GLYPH[mat.rarity]}]
-                            </span>{' '}
-                            <span className="text-white">{mat.name}</span>{' '}
+                            <ItemIcon
+                              id={d.materialId}
+                              alt={getMaterialText(d.materialId, lang).name}
+                              className="h-5 w-5"
+                              fallback={
+                                <span className={`font-bold ${RARITY_COLOR[mat.rarity]}`}>
+                                  [{getRarityGlyph(mat.rarity, lang)}]
+                                </span>
+                              }
+                            />
+                            <span className="text-white">{getMaterialText(d.materialId, lang).name}</span>
                             <span className="font-mono-num text-[#9aa5b4]">
                               {d.min}-{d.max} ({Math.round(d.chance * 100)}%)
                             </span>
@@ -1058,7 +1121,7 @@ export function BestiaryOverlay({
                     </div>
                   </div>
                   <div className="border-l-4 border-[#e5a93c] bg-[#212834] px-4 py-2.5 text-xs text-[#e6edf3]">
-                    <strong>Gợi ý Form:</strong> {boss.formHint}
+                    <strong>{ui.formHintLabel}</strong> {bossText.formHint}
                   </div>
                 </>
               )}
@@ -1078,6 +1141,8 @@ export function PauseOverlay({
   hud: HudSnapshot;
   handlers: HubOverlayHandlers;
 }) {
+  const lang = hud.lang;
+  const ui = t(lang);
   const inArena = Boolean(hud.activeBossId);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e14]/78 p-4">
@@ -1089,7 +1154,7 @@ export function PauseOverlay({
 
         <div className="mb-5 flex items-center justify-center gap-2">
           <UiSprite sprite={UI_SPRITES.btnWoodPause} className="h-5 w-7" />
-          <h2 className="text-xl font-bold tracking-wide text-[#fff5df]">Tạm dừng</h2>
+          <h2 className="text-xl font-bold tracking-wide text-[#fff5df]">{ui.pauseTitle}</h2>
         </div>
         <div className="space-y-2.5">
           <PixelButton
@@ -1098,7 +1163,7 @@ export function PauseOverlay({
             onClick={handlers.onResumePause}
             className="w-full py-2.5 text-sm"
           >
-            Tiếp tục
+            {ui.resumeBtn}
           </PixelButton>
           {inArena && (
             <PixelButton
@@ -1107,16 +1172,23 @@ export function PauseOverlay({
               onClick={handlers.onReturnToHub}
               className="w-full py-2.5 text-sm"
             >
-              Về Trạm Gác
+              {ui.returnHubBtn}
             </PixelButton>
           )}
+          <PixelButton
+            variant="stone"
+            onClick={handlers.onToggleLanguage}
+            className="w-full py-2.5 text-sm"
+          >
+            {ui.langMenuLabel}
+          </PixelButton>
           <PixelButton
             variant="stone"
             sprite={UI_SPRITES.iconGear}
             onClick={handlers.onToggleDebug}
             className="w-full py-2.5 text-sm"
           >
-            {hud.debug.enabled ? 'Tắt Debug (F3)' : 'Bật Debug (F3)'}
+            {hud.debug.enabled ? ui.debugOffBtn : ui.debugOnBtn}
           </PixelButton>
           <PixelButton
             variant="danger"
@@ -1124,7 +1196,7 @@ export function PauseOverlay({
             onClick={handlers.onReturnToTitle}
             className="w-full py-2.5 text-sm"
           >
-            Menu chính
+            {ui.mainMenuBtn}
           </PixelButton>
         </div>
       </div>
@@ -1142,6 +1214,8 @@ export function ResultOverlay({
 }) {
   const result = hud.result;
   if (!result) return null;
+  const lang = hud.lang;
+  const ui = t(lang);
   const dropEntries = Object.entries(result.drops);
   const canRetry = hud.saveData.gold >= result.entryFeeForRetry;
 
@@ -1158,7 +1232,7 @@ export function ResultOverlay({
             <>
               <UiSprite sprite={UI_SPRITES.bannerStarGold} className="mb-2 h-14 w-36" />
               <div className="text-2xl font-bold tracking-wide text-[#f4c65d] uppercase">
-                Chiến thắng
+                {ui.victory}
               </div>
               <div className="mt-1.5 flex items-center gap-1">
                 <UiSprite sprite={UI_SPRITES.starGold} className="h-6 w-6" />
@@ -1184,13 +1258,13 @@ export function ResultOverlay({
 
         <div className="mt-5 grid grid-cols-2 gap-3 border-y border-[#4a3420] py-4 text-center text-xs">
           <div>
-            <div className="text-[#baa68c]">Thời gian</div>
+            <div className="text-[#baa68c]">{ui.timeWord}</div>
             <div className="font-mono-num mt-0.5 text-base font-bold text-white">
               {result.elapsedSeconds.toFixed(1)}s
             </div>
           </div>
           <div>
-            <div className="text-[#baa68c]">Vàng nhận được</div>
+            <div className="text-[#baa68c]">{ui.goldEarned}</div>
             <div className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-base font-bold text-[#e5a93c]">
               <UiSprite sprite={UI_SPRITES.coinGold} className="h-4 w-4" />+{result.goldEarned}
             </div>
@@ -1199,19 +1273,26 @@ export function ResultOverlay({
 
         {dropEntries.length > 0 && (
           <div className="mt-4">
-            <div className="mb-2 text-xs font-bold text-[#fff5df] uppercase">Nguyên liệu thu thập</div>
+            <div className="mb-2 text-xs font-bold text-[#fff5df] uppercase">{ui.materialsCollected}</div>
             <div className="flex flex-wrap gap-2">
               {dropEntries.map(([matId, qty]) => {
                 const mat = MATERIAL_MAP[matId];
                 return (
                   <span
                     key={matId}
-                    className="rounded-[2px] border border-[#6e4a2b] bg-[#261c14] px-2.5 py-1 text-xs"
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#6e4a2b] bg-[#261c14] px-2.5 py-1 text-xs"
                   >
-                    <strong className={mat ? RARITY_COLOR[mat.rarity] : 'text-white'}>
-                      [{mat ? RARITY_GLYPH[mat.rarity] : 'T'}]
-                    </strong>{' '}
-                    {mat?.name ?? matId} ×{qty}
+                    <ItemIcon
+                      id={matId}
+                      alt={getMaterialText(matId, lang).name}
+                      className="h-5 w-5"
+                      fallback={
+                        <strong className={mat ? RARITY_COLOR[mat.rarity] : 'text-white'}>
+                          [{getRarityGlyph(mat ? mat.rarity : 'COMMON', lang)}]
+                        </strong>
+                      }
+                    />
+                    <span>{getMaterialText(matId, lang).name} ×{qty}</span>
                   </span>
                 );
               })}
@@ -1227,9 +1308,7 @@ export function ResultOverlay({
             onClick={() => handlers.onStartQuest(result.bossId)}
             className="flex-1 py-2.5 text-xs"
           >
-            {result.entryFeeForRetry > 0
-              ? `Đánh lại (${result.entryFeeForRetry} G)`
-              : 'Đánh lại (Free)'}
+            {ui.retryBtn(result.entryFeeForRetry)}
           </PixelButton>
           <PixelButton
             variant="wood"
@@ -1237,7 +1316,7 @@ export function ResultOverlay({
             onClick={handlers.onReturnToHub}
             className="flex-1 py-2.5 text-xs"
           >
-            Về Trạm Gác
+            {ui.returnHubBtn}
           </PixelButton>
         </div>
       </div>

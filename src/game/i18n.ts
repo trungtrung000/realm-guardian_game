@@ -1,5 +1,5 @@
 import { BOSS_DATA, CLASS_DATA, EQUIPMENT_MAP, MATERIAL_MAP } from './data';
-import type { BossId, EquipmentBonus, EquipmentSlot, MaterialRarity, WeaponType } from './types';
+import type { BossId, EquipmentData, EquipmentSlot, MaterialRarity, WeaponType } from './types';
 
 export type Lang = 'vi' | 'en';
 
@@ -56,6 +56,8 @@ export const UI_TEXT = {
     quest: 'Quest',
     bestiary: 'Bestiary',
     debugUnlock: 'Mở khoá 4 Boss (+500G)',
+    debugGodOn: 'Bất tử: BẬT',
+    debugGodOff: 'Bất tử: TẮT',
     hintMove: 'A/D Di chuyển',
     hintJump: 'Space Nhảy',
     hintLookUp: 'W Nhìn lên',
@@ -189,6 +191,8 @@ export const UI_TEXT = {
     quest: 'Quest',
     bestiary: 'Bestiary',
     debugUnlock: 'Unlock 4 Bosses (+500G)',
+    debugGodOn: 'God Mode: ON',
+    debugGodOff: 'God Mode: OFF',
     hintMove: 'A/D Move',
     hintJump: 'Space Jump',
     hintLookUp: 'W Look up',
@@ -386,27 +390,27 @@ const CLASS_EN: Record<
   SPEAR: {
     displayName: 'Spear',
     weaponLabel: 'Spear',
-    ultName: 'Skybreaker Lance',
-    ultSummary: '12f invulnerability, powerful lunge thrust + 2 spiral lance waves (100 Energy).',
+    ultName: 'Cyclone Deflect',
+    ultSummary: 'Spin continuously with full i-frames & slice enemy projectiles (60 Energy).',
     lostTraitLabel: 'No Dash',
     forms: {
-      charge_f1: { label: 'F1 · Piercing Thrust', summary: 'Hold at least 2.0s to unleash a heavy piercing thrust.' },
-      charge_f2: { label: 'F2 · 3-Ring Spiral', summary: 'Hold at least 1.0s; 1s / 2s / 3s charge creates 1 / 2 / 3 spiral waves.' },
-      skill_f1: { label: 'F1 · Lance Lunge', summary: 'Long-range piercing dash thrust through targets.', },
-      skill_f2: { label: 'F2 · Gale Sweep', summary: 'Wide sweeping arc that destroys normal projectiles & knocks enemies back.' },
+      charge_f1: { label: 'F1 · Piercing Thrust', summary: 'Hold at least 1.0s to unleash a heavy piercing thrust.' },
+      charge_f2: { label: 'F2 · 3-Spin Slash', summary: 'Under 1s = normal attack; 1s/2s/3s = 1/2/3 spin slashes around you (ground only; jump cancels).' },
+      skill_f1: { label: 'F1 · Dash Thrust', summary: 'Thrust forward across the same distance as Dash, piercing targets.' },
+      skill_f2: { label: 'F2 · Jumping Spin', summary: 'Jump up and perform 1 spin slash that clears projectiles (max 2 stacks).' },
     },
   },
   CROSSBOW: {
     displayName: 'Crossbow',
     weaponLabel: 'Crossbow',
-    ultName: 'Rift Arrow Rain',
-    ultSummary: 'Hop back, refill all bolts & fire a 7-bolt piercing fan (100 Energy).',
+    ultName: 'Colossal Bolt',
+    ultSummary: 'Refill bolts & fire 1 giant piercing bolt along your aim direction that destroys enemy projectiles (100 Energy).',
     lostTraitLabel: 'No Charge · HP ×0.7',
     forms: {
-      normal_f1: { label: 'F1 · Rapid Volley', summary: 'Rapidly fire every loaded bolt in your quiver.' },
-      normal_f2: { label: 'F2 · Piercing Bolt', summary: 'Fire 1 piercing bolt with high damage & Break.' },
-      skill_f1: { label: 'F1 · Kickup', summary: 'Close kick that launches you upward & resets Dash / Double Jump.' },
-      skill_f2: { label: 'F2 · Retreat Shot', summary: 'Hop backward while firing a 3-bolt spread.' },
+      normal_f1: { label: 'F1 · Arc Volley', summary: 'Fire all loaded piercing bolts in an arc along your aim direction (forward / up / down).' },
+      normal_f2: { label: 'F2 · Piercing Bolt', summary: 'Fire 1 piercing bolt along your aim direction with high damage & Break.' },
+      skill_f1: { label: 'F1 · Kickup', summary: 'Launch upward & reset Dash / Double Jump (no damage).' },
+      skill_f2: { label: 'F2 · Retreat Shot', summary: 'Hop backward firing 3 bolts & restore ceil(max ammo / 2) bolts.' },
     },
   },
 };
@@ -485,7 +489,7 @@ export function getEquipmentName(id: string, lang: Lang = currentLang): string {
   return EQUIPMENT_EN[id] ?? base.name;
 }
 
-export function getBonusLabel(bonus: EquipmentBonus, lang: Lang = currentLang): string {
+export function getBonusLabel(bonus: EquipmentData['bonuses'][number], lang: Lang = currentLang): string {
   if (lang === 'vi') return bonus.label;
   const pct = Math.round(bonus.value * 100);
   if (bonus.stat === 'HP_FLAT') return `+${bonus.value} Max HP`;

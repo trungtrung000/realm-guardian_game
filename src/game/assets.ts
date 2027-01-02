@@ -26,16 +26,79 @@ import boss4Url from '../../assets/sprites/Monster/boss4/Sprites/fly-eye1.png';
 import slashCombo1Url from '../../assets/effect/SlashFX Combo1 sheet.png';
 import slashCombo2Url from '../../assets/effect/SlashFX Combo2 sheet.png';
 import slashCombo3Url from '../../assets/effect/SlashFX Combo3 sheet.png';
+import slashSimple3Url from '../../assets/effect/SlashFX SimpleCombo3 sheet.png';
 import chargeFxUrl from '../../assets/effect/charge_2.png';
 
 import dragonHpBarUrl from '../../assets/UI/Dragonhpbar.png';
 import uiTransparentUrl from '../../assets/UI/UI_transparent.png';
 import freeFantasyUiUrl from '../../assets/UI/freefantasy.png';
 
+import iconSwordIronUrl from '../../assets/items/sword_iron.png';
+import iconSpearIronUrl from '../../assets/items/spear_iron.png';
+import iconCrossbowIronUrl from '../../assets/items/crossbow_iron.png';
+import iconSwordGolemUrl from '../../assets/items/sword_golem.png';
+import iconSpearCrowUrl from '../../assets/items/spear_crow.png';
+import iconCrossbowCyberUrl from '../../assets/items/crossbow_cyber.png';
+
+import iconHeadWardenUrl from '../../assets/items/head_warden.png';
+import iconBodyWardenUrl from '../../assets/items/body_warden.png';
+import iconHandsCrowUrl from '../../assets/items/hands_crow.png';
+import iconLegsCyberUrl from '../../assets/items/legs_cyber.png';
+import iconCharmBreakerUrl from '../../assets/items/charm_breaker.png';
+import iconCharmRiftUrl from '../../assets/items/charm_rift.png';
+
+import iconMatEarthShardUrl from '../../assets/items/mat_earth_shard.png';
+import iconMatEarthCoreUrl from '../../assets/items/mat_earth_core.png';
+import iconMatEarthHeartUrl from '../../assets/items/mat_earth_heart.png';
+import iconMatCrowFeatherUrl from '../../assets/items/mat_crow_feather.png';
+import iconMatCrowAshUrl from '../../assets/items/mat_crow_ash.png';
+import iconMatCrowSigilUrl from '../../assets/items/mat_crow_sigil.png';
+import iconMatCyberBoltUrl from '../../assets/items/mat_cyber_bolt.png';
+import iconMatCyberCoilUrl from '../../assets/items/mat_cyber_coil.png';
+import iconMatCyberChipUrl from '../../assets/items/mat_cyber_chip.png';
+import iconMatVoidDustUrl from '../../assets/items/mat_void_dust.png';
+import iconMatVoidLensUrl from '../../assets/items/mat_void_lens.png';
+import iconMatVoidEyeUrl from '../../assets/items/mat_void_eye.png';
+
 export const DRAGON_HP_BAR_URL = dragonHpBarUrl;
 export const UI_TRANSPARENT_URL = uiTransparentUrl;
 export const FREE_FANTASY_UI_URL = freeFantasyUiUrl;
 export const TITLE_BACKDROP_URL = hubBgUrl;
+
+export const ITEM_ICON_URLS: Record<string, string> = {
+  // Weapons
+  sword_iron: iconSwordIronUrl,
+  spear_iron: iconSpearIronUrl,
+  crossbow_iron: iconCrossbowIronUrl,
+  sword_golem: iconSwordGolemUrl,
+  spear_crow: iconSpearCrowUrl,
+  crossbow_cyber: iconCrossbowCyberUrl,
+  // Artifacts & Charms
+  head_warden: iconHeadWardenUrl,
+  body_warden: iconBodyWardenUrl,
+  hands_crow: iconHandsCrowUrl,
+  legs_cyber: iconLegsCyberUrl,
+  charm_breaker: iconCharmBreakerUrl,
+  charm_rift: iconCharmRiftUrl,
+  // Boss materials
+  mat_earth_shard: iconMatEarthShardUrl,
+  mat_earth_core: iconMatEarthCoreUrl,
+  mat_earth_heart: iconMatEarthHeartUrl,
+  mat_crow_feather: iconMatCrowFeatherUrl,
+  mat_crow_ash: iconMatCrowAshUrl,
+  mat_crow_sigil: iconMatCrowSigilUrl,
+  mat_cyber_bolt: iconMatCyberBoltUrl,
+  mat_cyber_coil: iconMatCyberCoilUrl,
+  mat_cyber_chip: iconMatCyberChipUrl,
+  mat_void_dust: iconMatVoidDustUrl,
+  mat_void_lens: iconMatVoidLensUrl,
+  mat_void_eye: iconMatVoidEyeUrl,
+};
+
+export function getItemIconUrl(id?: string | null): string | undefined {
+  if (!id) return undefined;
+  return ITEM_ICON_URLS[id];
+}
 
 export interface LoadedImage {
   img: HTMLImageElement;
@@ -156,6 +219,7 @@ export interface GameAssetBundle {
     slash1: LoadedImage;
     slash2: LoadedImage;
     slash3: LoadedImage;
+    spinSlash: LoadedImage;
     charge: LoadedImage;
   };
 }
@@ -197,6 +261,7 @@ export function createAssetBundle(): GameAssetBundle {
       slash1: loadImg(slashCombo1Url),
       slash2: loadImg(slashCombo2Url),
       slash3: loadImg(slashCombo3Url),
+      spinSlash: loadImg(slashSimple3Url),
       charge: loadImg(chargeFxUrl),
     },
   };

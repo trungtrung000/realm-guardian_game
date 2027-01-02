@@ -13,6 +13,7 @@ import { PixelButton, spriteBgStyle, UI_SPRITES, UiSprite } from './components/U
 import { DRAGON_HP_BAR_URL } from './game/assets';
 import { CLASS_DATA } from './game/data';
 import { RealmGuardianEngine } from './game/engine';
+import { getClassText, t } from './game/i18n';
 import type { BossId, HudSnapshot } from './game/types';
 
 export function App() {
@@ -68,9 +69,13 @@ export function App() {
     onReturnToTitle: () => engineRef.current?.returnToTitle(),
     onResumePause: () => engineRef.current?.togglePause(),
     onToggleDebug: () => engineRef.current?.toggleDebug(),
+    onToggleLanguage: () => engineRef.current?.toggleLanguage(),
   };
 
+  const lang = hud?.lang ?? 'vi';
+  const ui = t(lang);
   const cls = hud ? CLASS_DATA[hud.activeWeapon] : null;
+  const clsText = hud ? getClassText(hud.activeWeapon, lang) : null;
   const inCombatHud = Boolean(
     hud && (hud.mode === 'ARENA' || (hud.mode === 'HUB' && hud.inTrainingZone))
   );
@@ -100,7 +105,7 @@ export function App() {
           <div className="mt-2 flex items-center gap-2">
             <UiSprite sprite={UI_SPRITES.starGold} className="h-4 w-4" />
             <p className="text-sm font-semibold tracking-wider text-[#e8d6b7] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
-              Trạm Gác & Bốn Vết Nứt Cổ
+              {ui.titleSubtitle}
             </p>
             <UiSprite sprite={UI_SPRITES.starGold} className="h-4 w-4" />
           </div>
@@ -110,32 +115,40 @@ export function App() {
             className="relative mt-2 aspect-[71/89] w-[280px] drop-shadow-[0_14px_28px_rgba(0,0,0,0.85)] sm:w-[300px]"
             style={spriteBgStyle(UI_SPRITES.boardSquareBlank)}
           >
-            <div className="absolute top-[28%] right-[13%] bottom-[9%] left-[13%] flex flex-col items-center justify-center gap-3">
+            <div className="absolute top-[28%] right-[13%] bottom-[9%] left-[13%] flex flex-col items-center justify-center gap-2.5">
               {hud.saveData.hasStarted && (
                 <PixelButton
                   variant="gold"
                   sprite={UI_SPRITES.btnWoodPlay}
                   onClick={() => engineRef.current?.continueGame()}
-                  className="w-full py-2.5 text-sm uppercase"
+                  className="w-full py-2 text-sm uppercase"
                 >
-                  Tiếp tục
+                  {ui.continueBtn}
                 </PixelButton>
               )}
               <PixelButton
                 variant={hud.saveData.hasStarted ? 'wood' : 'gold'}
                 sprite={UI_SPRITES.btnWoodSave}
                 onClick={() => engineRef.current?.newGame()}
-                className="w-full py-2.5 text-sm uppercase"
+                className="w-full py-2 text-sm uppercase"
               >
-                Game mới
+                {ui.newGameBtn}
               </PixelButton>
               <PixelButton
                 variant="stone"
                 sprite={UI_SPRITES.btnWoodSound}
                 onClick={() => engineRef.current?.toggleMute()}
-                className="w-full py-2.5 text-xs"
+                className="w-full py-2 text-xs"
               >
-                Âm thanh: {hud.muted ? 'Tắt' : 'Bật'}
+                {hud.muted ? ui.soundOff : ui.soundOn}
+              </PixelButton>
+              <PixelButton
+                variant="stone"
+                sprite={UI_SPRITES.btnStoneBook}
+                onClick={() => engineRef.current?.toggleLanguage()}
+                className="w-full py-2 text-xs"
+              >
+                {ui.langMenuLabel}
               </PixelButton>
             </div>
           </div>
@@ -151,7 +164,7 @@ export function App() {
               {/* Weapon · Zone/Boss & Gold positioned cleanly above the bar, right of dragon head */}
               <div className="absolute top-[11%] right-[14%] left-[39%] z-20 flex items-center justify-between gap-2 text-[10px] leading-none sm:text-[11px]">
                 <span className="truncate font-bold tracking-wide text-[#f0f6fc] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                  {cls?.weaponLabel} · {hud.mode === 'ARENA' ? hud.activeBossName : hud.inTrainingZone ? 'Khu Tập' : 'Trạm Gác'}
+                  {clsText?.weaponLabel} · {hud.mode === 'ARENA' ? hud.activeBossName : hud.inTrainingZone ? ui.zoneTraining : ui.zoneHub}
                 </span>
                 <span className="font-mono-num shrink-0 font-bold text-[#e5a93c] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                   {hud.saveData.gold} G
@@ -226,9 +239,9 @@ export function App() {
             {/* Training Zone Dummy Status */}
             {hud.mode === 'HUB' && hud.inTrainingZone && (
               <div className="border border-[#485364] bg-[#161b22]/85 px-3 py-1 text-[11px] font-medium text-[#c9d1d9]">
-                Dummy:{' '}
+                {ui.dummyLabel}:{' '}
                 <strong className={hud.dummyAttackEnabled ? 'text-[#e5a93c]' : 'text-[#8b949e]'}>
-                  {hud.dummyAttackEnabled ? 'BẬT' : 'TẮT'}
+                  {hud.dummyAttackEnabled ? ui.on : ui.off}
                 </strong>{' '}
                 · {hud.dummyState} · Combo{' '}
                 <strong className="font-mono-num text-white">{hud.dummyCombo}</strong>
@@ -255,7 +268,7 @@ export function App() {
                   onClick={() => handlers.onOpenChest()}
                   className="px-2.5 py-1 text-[11px]"
                 >
-                  Rương
+                  {ui.chest}
                 </PixelButton>
                 <PixelButton
                   variant="gold"
@@ -263,7 +276,7 @@ export function App() {
                   onClick={() => handlers.onOpenLoadout('NONE')}
                   className="px-2.5 py-1 text-[11px]"
                 >
-                  {cls?.weaponLabel}
+                  {clsText?.weaponLabel}
                 </PixelButton>
                 <PixelButton
                   variant="wood"
@@ -271,7 +284,7 @@ export function App() {
                   onClick={() => engineRef.current?.openOverlay('BLACKSMITH')}
                   className="px-2.5 py-1 text-[11px]"
                 >
-                  Thợ rèn
+                  {ui.blacksmith}
                 </PixelButton>
                 <PixelButton
                   variant="wood"
@@ -279,7 +292,7 @@ export function App() {
                   onClick={() => engineRef.current?.openOverlay('QUEST')}
                   className="px-2.5 py-1 text-[11px]"
                 >
-                  Quest
+                  {ui.quest}
                 </PixelButton>
                 <PixelButton
                   variant="stone"
@@ -287,10 +300,17 @@ export function App() {
                   onClick={() => engineRef.current?.openOverlay('BESTIARY')}
                   className="px-2.5 py-1 text-[11px]"
                 >
-                  Bestiary
+                  {ui.bestiary}
                 </PixelButton>
               </>
             )}
+            <PixelButton
+              variant="stone"
+              onClick={() => engineRef.current?.toggleLanguage()}
+              className="px-2 py-1 text-[11px] font-bold"
+            >
+              {lang === 'vi' ? 'VI' : 'EN'}
+            </PixelButton>
             <PixelButton
               variant={hud.debug.enabled ? 'gold' : 'stone'}
               sprite={UI_SPRITES.iconGear}
@@ -305,7 +325,7 @@ export function App() {
               onClick={() => engineRef.current?.toggleMute()}
               className="px-2 py-1 text-[11px]"
             >
-              {hud.muted ? 'Tắt' : 'Loa'}
+              {hud.muted ? ui.muteShort : ui.soundShort}
             </PixelButton>
             <PixelButton
               variant="stone"
@@ -363,10 +383,21 @@ export function App() {
               </div>
               <button
                 type="button"
-                onClick={() => engineRef.current?.debugUnlockAllBosses()}
-                className="mt-2.5 w-full cursor-pointer border border-[#e5a93c] bg-[#292114] py-1.5 text-[10px] font-bold text-[#e5a93c] hover:bg-[#3a2f1a]"
+                onClick={() => engineRef.current?.toggleDebugGodMode()}
+                className={`mt-2.5 w-full cursor-pointer border py-1.5 text-[10px] font-bold transition-colors ${
+                  hud.debug.godMode
+                    ? 'border-[#4ade80] bg-[#143020] text-[#4ade80] hover:bg-[#1b402b]'
+                    : 'border-[#485364] bg-[#161b22] text-[#c9d1d9] hover:border-[#8b949e]'
+                }`}
               >
-                Mở khoá 4 Boss (+500G)
+                {hud.debug.godMode ? ui.debugGodOn : ui.debugGodOff}
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.debugUnlockAllBosses()}
+                className="mt-1.5 w-full cursor-pointer border border-[#e5a93c] bg-[#292114] py-1.5 text-[10px] font-bold text-[#e5a93c] hover:bg-[#3a2f1a]"
+              >
+                {ui.debugUnlock}
               </button>
             </div>
           )}
@@ -380,11 +411,11 @@ export function App() {
 
           {/* Subtle Desktop Control Bar (bottom-left so bottom-right skill dock stays unobstructed) */}
           <div className="pointer-events-none fixed bottom-4 left-4 z-10 hidden flex-wrap gap-2.5 text-[10px] text-[#9aa5b4]/85 sm:flex">
-            <span>A/D Di chuyển</span>
-            <span>Space Nhảy</span>
-            <span>W Nhìn lên</span>
-            <span>F Tương tác</span>
-            {inCombatHud && <span>J / W+J Đánh</span>}
+            <span>{ui.hintMove}</span>
+            <span>{ui.hintJump}</span>
+            <span>{ui.hintLookUp}</span>
+            <span>{ui.hintInteract}</span>
+            {inCombatHud && <span>{ui.hintAttack}</span>}
           </div>
 
           {/* Redesigned Bottom-Right Skill & Cooldown Dock (Desktop) */}
@@ -417,7 +448,7 @@ export function App() {
                       <span className="font-mono-num text-sm font-bold text-[#7ce868]">
                         {hud.arrowAmmo}/{hud.arrowMaxAmmo}
                       </span>
-                      <span className="text-[9px] font-medium text-[#9aa5b4]">Sạc tên</span>
+                      <span className="text-[9px] font-medium text-[#9aa5b4]">{ui.ammoLabel}</span>
                       {hud.arrowAmmo < hud.arrowMaxAmmo && (
                         <div className="absolute inset-x-0 bottom-0 h-1 bg-[#0d1117]">
                           <div
@@ -427,7 +458,7 @@ export function App() {
                         </div>
                       )}
                     </div>
-                    <span className="text-[9px] font-semibold text-[#9aa5b4]">Tên</span>
+                    <span className="text-[9px] font-semibold text-[#9aa5b4]">{ui.arrows}</span>
                   </div>
                 )}
 
@@ -466,11 +497,11 @@ export function App() {
                     })()
                   ) : (
                     <div className="flex h-14 w-14 flex-col items-center justify-center border border-[#f85149]/35 bg-[#1f1517] text-center text-[9px] font-semibold text-[#ff9b95]/80">
-                      <span>Khuyết</span>
+                      <span>{ui.missingDash}</span>
                       <span>Dash</span>
                     </div>
                   )}
-                  <span className="text-[9px] font-semibold text-[#9aa5b4]">Lướt</span>
+                  <span className="text-[9px] font-semibold text-[#9aa5b4]">{ui.dashWord}</span>
                 </div>
 
                 {/* Heal Slot (H) */}
@@ -483,10 +514,10 @@ export function App() {
                         onClick={() => engineRef.current?.triggerTouchAction('heal', true)}
                         title={
                           hud.playerHp >= hud.playerMaxHp
-                            ? 'HP đang đầy'
+                            ? ui.healFullTip
                             : hud.playerEnergy < hud.healCost
-                            ? `Cần ${hud.healCost} Energy để hồi máu`
-                            : `Nhấn H để hồi máu (${hud.healCost}E)`
+                            ? ui.healNeedEnergyTip(hud.healCost)
+                            : ui.healPressTip(hud.healCost)
                         }
                         className={`relative flex h-14 w-14 cursor-pointer flex-col items-center justify-center overflow-hidden border transition-colors ${
                           hud.isHealing
@@ -602,8 +633,9 @@ export function App() {
 
                 {/* Ultimate Slot (L / Q) */}
                 {(() => {
-                  const ready = hud.playerEnergy >= 100;
-                  const pct = Math.min(100, Math.round(hud.playerEnergy));
+                  const cost = hud.ultEnergyCost || 100;
+                  const ready = hud.playerEnergy >= cost;
+                  const pct = Math.min(100, Math.round((hud.playerEnergy / cost) * 100));
                   return (
                     <div className="flex flex-col items-center gap-1">
                       <button
@@ -632,7 +664,7 @@ export function App() {
                           {ready ? 'ULT' : `${pct}%`}
                         </span>
                         <span className="relative z-10 mt-0.5 font-mono-num text-[9px] font-semibold text-[#5ce1e6]/90">
-                          100E
+                          {cost}E
                         </span>
                       </button>
                       <span className="max-w-[74px] truncate text-[9px] font-semibold text-[#e6edf3]">
@@ -698,7 +730,7 @@ export function App() {
                     type="button"
                     onPointerDown={() => engineRef.current?.triggerTouchAction('ultimate', true)}
                     className={`h-11 w-11 border text-xs font-bold ${
-                      hud.playerEnergy >= 100
+                      hud.playerEnergy >= (hud.ultEnergyCost || 100)
                         ? 'border-[#e5a93c] bg-[#2d2414] text-[#e5a93c]'
                         : 'border-[#485364] bg-[#161b22]/90 text-[#8b949e]'
                     }`}

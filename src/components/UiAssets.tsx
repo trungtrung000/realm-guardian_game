@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { FREE_FANTASY_UI_URL, UI_TRANSPARENT_URL } from '../game/assets';
+import { FREE_FANTASY_UI_URL, getItemIconUrl, UI_TRANSPARENT_URL } from '../game/assets';
 
 export interface SpriteRect {
   sheet: 'UI_TRANS' | 'FREE_FANTASY';
@@ -91,6 +91,30 @@ export function UiSprite({
       aria-hidden="true"
       className={`inline-block shrink-0 ${className}`}
       style={{ ...spriteBgStyle(sprite), ...style }}
+    />
+  );
+}
+
+export function ItemIcon({
+  id,
+  alt = '',
+  className = 'h-8 w-8',
+  fallback = null,
+}: {
+  id?: string | null;
+  alt?: string;
+  className?: string;
+  fallback?: ReactNode;
+}) {
+  const src = getItemIconUrl(id);
+  if (!src) return <>{fallback}</>;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      draggable={false}
+      className={`inline-block shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${className}`}
+      style={{ imageRendering: 'pixelated' }}
     />
   );
 }
